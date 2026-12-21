@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+ <defs>
+  <path id="crescent" d="M57 9C-7 11-12 102 51 110Q91 115 108 74C59 90 31 42 57 9Z"/>
+  <path id="shine" d="M0-13Q2-2 11 0Q2 2 0 13Q-2 2-11 0Q-2-2 0-13Z"/>
+ </defs>
+ <g stroke-linejoin="round" stroke-linecap="round" fill="#ffe483" stroke="#282143" stroke-width="2.6">
+  <use href="#crescent" stroke="white" stroke-width="7"/><use href="#crescent" fill="#ffedab"/>
+  <use href="#shine" x="79" y="30" stroke="white" stroke-width="6"/><use href="#shine" x="79" y="30"/>
+  <use href="#shine" transform="translate(102 49) scale(.64)" stroke="white" stroke-width="7"/><use href="#shine" transform="translate(102 49) scale(.64)"/>
+  <g transform="translate(38 73) rotate(31)" fill="none">
+   <path d="M-17-5q4 6 9 0m13 0q5 6 9 0M-7 4q6 9 13 0"/>
+   <path d="M-20 2h4m28 0h4" stroke="#fa987a" stroke-width="5"/>
+  </g>
+ </g>
+</svg>

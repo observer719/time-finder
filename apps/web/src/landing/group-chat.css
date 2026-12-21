@@ -1,0 +1,878 @@
+.wrap.chatStory {
+  width: min(92%, 1360px);
+  scroll-margin-top: 32px;
+  margin-block: 20px clamp(64px, 8vw, 110px);
+  text-align: center;
+}
+
+.chatStory .versusHeading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 2vw, 26px);
+  font-size: clamp(20px, 5.65vw, 52px);
+  line-height: 1.12;
+  padding-block: 0.14em;
+  margin: 0;
+}
+.versusHeading button {
+  position: relative;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 950;
+  letter-spacing: -0.055em;
+  padding: 0 0 0.1em;
+  border-radius: 6px;
+}
+.versusHeading button[aria-pressed="true"],
+.versusHeading button:hover {
+  color: var(--link);
+}
+.versusHeading button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -0.03em;
+  left: 5%;
+  width: 90%;
+  height: 0.14em;
+  background: #ffb229;
+  border-radius: 50%;
+  transform: rotate(-1.8deg);
+}
+.versusHeading span {
+  background: #ffdc65;
+  color: #241747;
+  width: 1.45em;
+  height: 1.38em;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 40% 53% 40%;
+  font: 700 0.92em/1 var(--hand);
+  transform: rotate(-10deg);
+  box-shadow: 2px 3px #332354;
+}
+.chatStory > p {
+  color: var(--muted);
+  margin: 8px auto 22px;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.6vw, 19px);
+}
+.topicPlayback {
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 24px;
+  gap: 12px;
+}
+.storyProgress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 8px;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.storyProgress progress {
+  flex: 1;
+  width: 0;
+  height: 6px;
+  appearance: none;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--link) 15%, var(--paper));
+  color: var(--link);
+}
+.storyProgress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.storyProgress progress::-webkit-progress-value {
+  background: var(--link);
+  border-radius: 6px;
+}
+.storyProgress progress::-moz-progress-bar {
+  background: var(--link);
+  border-radius: 6px;
+}
+.chatTopics {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  max-width: 100%;
+}
+.chatTopics button {
+  padding: 0 18px;
+  min-height: 42px;
+  border-radius: 13px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.chatTopics button[aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+}
+
+.storyStage {
+  position: relative;
+  --demo-height: clamp(566px, 62svh, 660px);
+  max-width: 800px;
+  margin: auto;
+  text-align: left;
+}
+.storyFrame {
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--lift);
+  border-radius: 28px;
+  overflow: hidden;
+}
+.chatCue {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 3%;
+  color: var(--link);
+  font: 700 26px/1 var(--hand);
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+.chatCue svg {
+  display: block;
+  width: 84px;
+  height: auto;
+  margin: 4px 0 0 -10px;
+}
+.chatWindow,
+.chatPlan {
+  display: flex;
+  flex-direction: column;
+  height: var(--demo-height);
+  min-width: 0;
+}
+.storyBar,
+.storyOutcome,
+.storyRow,
+.chatMessage,
+.friendStack {
+  display: flex;
+  align-items: center;
+}
+.storyBar {
+  gap: 12px;
+  padding: 16px 5%;
+  min-height: 75px;
+}
+.storyBar h3 {
+  letter-spacing: -0.04em;
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1.15;
+  margin: 0;
+}
+.storyBar > span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 800;
+}
+.friendFace {
+  display: block;
+  flex: none;
+  width: var(--face, 36px);
+  height: var(--face, 36px);
+  border-radius: 50%;
+  background: var(--tint) url("./friends.webp") no-repeat;
+  background-size: 500% 200%;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.friendStack .friendFace + .friendFace {
+  margin-left: -11px;
+}
+.chatThread {
+  position: relative;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--link) transparent;
+  background: color-mix(in srgb, var(--tint) 35%, var(--paper));
+  border-block: 1px solid var(--border);
+}
+.chatThread:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: -3px;
+}
+.chatChapter {
+  display: grid;
+  gap: 14px;
+  padding: 20px 4% 0;
+}
+.chatChapter:last-child {
+  padding-bottom: 14px;
+}
+.chatDivider {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.chatMessage {
+  --face: 42px;
+  gap: 12px;
+  align-items: flex-end;
+}
+.chatMessage .chatBubble {
+  padding: 9px 15px 11px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 4px;
+  font-size: clamp(16px, 1.34vw, 18px);
+  line-height: 1.4;
+  max-width: 80%;
+  box-shadow: 0 2px 3px #36234e07;
+}
+.chatMessage b {
+  display: block;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 850;
+  margin-bottom: 2px;
+}
+.fromMe {
+  flex-direction: row-reverse;
+}
+.fromMe .chatBubble {
+  background: var(--purple);
+  color: white;
+  border-color: transparent;
+  border-radius: 18px 18px 4px 18px;
+}
+.fromMe b {
+  color: white;
+}
+.chatControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 3%;
+}
+.chatControls button {
+  border-radius: 12px;
+  padding: 0 12px;
+  min-height: 44px;
+  color: var(--link);
+  font-size: 15px;
+}
+.chatPlayback {
+  background: var(--tint);
+}
+.chatPlayback svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.chatControls .nextChat {
+  color: white;
+  background: var(--purple);
+}
+.chatControls .nextChat:hover {
+  color: white;
+  background: #492ac8;
+}
+.chatPlan {
+  background: linear-gradient(
+    140deg,
+    var(--tint),
+    color-mix(in srgb, var(--tint) 46%, var(--card))
+  );
+  padding: 0 4% 18px;
+  container-type: inline-size;
+}
+.chatPlan .storyBar {
+  padding-inline: 5%;
+  margin-inline: -4.36%;
+  color: white;
+  background:
+    radial-gradient(circle at 86% -32%, #9172ff, transparent 52%),
+    linear-gradient(125deg, #352082, #5834d8);
+}
+.chatPlan .storyBar svg {
+  width: 28px;
+  height: 28px;
+}
+.storyResult {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  flex: 1;
+}
+.storyRow {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 9px 4%;
+  gap: 9px;
+  font-size: 15px;
+  --face: 32px;
+}
+.storyRow strong {
+  font-weight: 850;
+  font-size: 16px;
+}
+.storyRow small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.storyRow .friendStack {
+  margin-left: auto;
+  --face: clamp(24px, 7.6cqw, 34px);
+}
+.storyRow .friendStack .friendFace + .friendFace {
+  margin-left: clamp(-18px, calc(6.5cqw - 41px), -10px);
+}
+.storyRow b {
+  min-width: 55px;
+  text-align: right;
+  font-weight: 900;
+}
+.storyRow.bestDate {
+  box-shadow: inset 0 0 0 2px var(--link);
+  color: var(--link);
+}
+.supplyRow svg {
+  color: var(--pine);
+  background: var(--mint);
+  border-radius: 7px;
+  padding: 3px;
+  width: 22px;
+  height: 22px;
+}
+.supplyRow strong {
+  margin-right: auto;
+}
+.carRow > .friendFace {
+  --face: 38px;
+}
+.carRow .friendStack {
+  --face: 32px;
+}
+.carRow .friendStack .friendFace + .friendFace {
+  margin-left: -8px;
+}
+.storyOutcome {
+  margin-top: 14px;
+  padding: 13px 8px;
+  gap: 8px;
+  justify-content: center;
+  background: var(--mint);
+  color: var(--pine);
+  border-radius: 16px;
+  font-weight: 850;
+  font-size: 15px;
+}
+@media (hover: hover) {
+  .chatPlayback:hover {
+    background: var(--purple);
+    color: white;
+  }
+  .chatTopics button[aria-pressed="false"]:hover,
+  .stepChat:enabled:hover {
+    background: var(--tint);
+    color: var(--link);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .storyResult,
+  .storyRow .friendFace,
+  .storyRow.claimed svg,
+  .chatMessage,
+  .chatPin,
+  .chatTyping,
+  .carRow {
+    animation: revealPlan 0.25s ease-out;
+  }
+  .chatTyping i {
+    animation: typingPulse 0.85s ease-in-out infinite;
+  }
+  .chatTyping i:nth-child(2) {
+    animation-delay: 0.13s;
+  }
+  .chatTyping i:nth-child(3) {
+    animation-delay: 0.26s;
+  }
+  @keyframes typingPulse {
+    0%,
+    60%,
+    100% {
+      opacity: 0.45;
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes revealPlan {
+    from {
+      opacity: 0.3;
+    }
+  }
+}
+@container (max-width:375px) {
+  .storyRow {
+    gap: 6px;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  .storyRow strong {
+    font-size: 14px;
+  }
+  .storyRow.dateRow .friendStack {
+    --face: 24px;
+    display: grid;
+    grid-template-columns: repeat(5, 18px);
+    row-gap: 2px;
+  }
+  .storyRow.dateRow .friendStack .friendFace + .friendFace {
+    margin: 0;
+  }
+  .storyRow b {
+    min-width: 48px;
+  }
+  .carRow .friendStack,
+  .carRow > .friendFace {
+    --face: 26px;
+  }
+  .storyOutcome {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 800px) {
+  .storyStage {
+    --demo-height: clamp(530px, 62svh, 625px);
+  }
+  .storyFrame {
+    border-radius: 22px;
+  }
+  .chatCue {
+    font-size: 22px;
+    left: 5%;
+    bottom: calc(100% + 3px);
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 4px;
+  }
+  .chatCue svg {
+    width: 52px;
+  }
+  .storyBar {
+    min-height: 56px;
+    padding: 12px 5%;
+    gap: 9px;
+    --face: 29px;
+  }
+  .storyBar h3 {
+    font-size: 19px;
+  }
+  .storyBar > span:last-child {
+    font-size: 12px;
+  }
+  .chatThread {
+    scrollbar-width: none;
+  }
+  .chatMessage {
+    --face: 34px;
+    gap: 8px;
+  }
+  .chatMessage .chatBubble {
+    font-size: 16px;
+    padding: 8px 12px;
+  }
+  .chatChapter {
+    gap: 9px;
+    padding-top: 12px;
+  }
+  .chatControls button {
+    padding-inline: 5px;
+    gap: 5px;
+    font-size: clamp(12px, 3.6vw, 14px);
+  }
+  .topicPlayback {
+    margin-bottom: 52px;
+  }
+  .chatTopics {
+    gap: 1px;
+    padding: 4px;
+  }
+  .chatTopics button {
+    font-size: clamp(12px, 3.4vw, 15px);
+    padding: 0 clamp(7px, 2.4vw, 15px);
+    min-height: 40px;
+  }
+
+  .storyResult {
+    gap: 6px;
+  }
+  .storyOutcome {
+    margin-top: 10px;
+  }
+}
+
+/* The two familiar message layouts use the very same example transcript. */
+.appleChat .chatThread {
+  background: var(--card);
+}
+.appleChat .storyBar {
+  background: color-mix(in srgb, var(--card) 90%, var(--muted));
+}
+.appleChat .chatMessage .chatBubble {
+  background: #ededf1;
+  color: #18181d;
+  border: 0;
+  border-radius: 22px 22px 22px 6px;
+  box-shadow: none;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-weight: 450;
+}
+.appleChat .chatMessage b {
+  color: #565660;
+  font-weight: 600;
+}
+.dark .appleChat .chatMessage:not(.fromMe) .chatBubble {
+  background: #383842;
+  color: white;
+}
+.dark .appleChat .chatMessage b {
+  color: #cccbd5;
+}
+.appleChat .fromMe .chatBubble {
+  background: #086bdd;
+  color: white;
+  border-radius: 22px 22px 6px 22px;
+}
+.appleChat .fromMe b {
+  color: white;
+}
+.greenChat .storyBar {
+  background: #075f54;
+  color: white;
+}
+.greenChat .storyBar > span:last-child {
+  color: #d1f6ed;
+}
+.greenChat .storyBar .friendFace {
+  box-shadow: 0 0 0 2px #075f54;
+}
+.greenChat .chatThread {
+  background-color: #f1ebe2;
+  background-image: url("data:image/svg+xml,%3Csvg width='90' height='90' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%239e8c71' opacity='.16' stroke-width='1.6'%3E%3Cpath d='M14 7l4 6 7-1-4 6 3 6-7-2-5 5 1-7-6-4 7-2zM50 49q5-9 10-3t-10 16q-14-10-10-16t10 3zM68 5l12 9-15 2 2-5zM6 62l17 5-12 9z'/%3E%3Ccircle cx='33' cy='32' r='4'/%3E%3Ccircle cx='76' cy='73' r='8'/%3E%3C/g%3E%3C/svg%3E");
+  scrollbar-color: #458277 transparent;
+}
+.greenChat .chatMessage {
+  align-items: flex-start;
+  gap: 9px;
+}
+.greenChat .chatMessage .chatBubble {
+  border: 0;
+  border-radius: 3px 14px 14px 14px;
+  box-shadow: 0 1px 2px #0002;
+}
+.greenChat .chatMessage b,
+.greenChat .chatDivider {
+  color: #086353;
+}
+.greenChat .chatMessage:nth-child(3n) b {
+  color: #ae4521;
+}
+.greenChat .fromMe .chatBubble {
+  background: #d6f9ca;
+  color: #132b25;
+  border-radius: 14px 3px 14px 14px;
+}
+.greenChat .chatMessage small {
+  float: right;
+  line-height: 1.25;
+  margin: 6px 0 0 10px;
+  font-size: 11px;
+  font-weight: 650;
+  opacity: 0.78;
+}
+.dark .greenChat .chatThread {
+  background-color: #112124;
+}
+.dark .greenChat .chatMessage:not(.fromMe) .chatBubble {
+  background: #25373b;
+  color: white;
+}
+.dark .greenChat .fromMe .chatBubble {
+  background: #075a4e;
+  color: white;
+}
+.dark .greenChat .chatMessage b,
+.dark .greenChat .chatDivider {
+  color: #8edccb;
+}
+.dark .greenChat .chatMessage:nth-child(3n) b {
+  color: #ffb18f;
+}
+
+/* The chat and the plan share one stage. Messages scroll beneath the pin. */
+.chatBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.chatTyping {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 4% 15px;
+  --face: 32px;
+}
+.chatTyping.typingMe {
+  flex-direction: row-reverse;
+}
+.chatTyping > span {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  gap: 4px;
+  border-radius: 18px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 800;
+}
+.chatTyping i {
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.chatTyping i:first-child {
+  margin-left: 4px;
+}
+.chatPoll {
+  display: grid;
+  gap: 9px;
+  width: clamp(168px, 27vw, 300px);
+  max-width: 100%;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.chatPoll > span,
+.chatPoll > strong {
+  font-size: 13px;
+}
+.pollOption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 25px;
+  --face: 22px;
+}
+.pollOption strong:first-child {
+  margin-right: auto;
+}
+.pollOption .friendStack .friendFace + .friendFace {
+  margin-left: -6px;
+}
+.pollTrack {
+  height: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  margin-top: 4px;
+}
+.pollTrack > div {
+  height: 100%;
+  background: var(--link);
+  border-radius: inherit;
+  transition: width 0.25s;
+}
+.greenChat .pollTrack > div {
+  background: var(--pine);
+}
+.chatPin {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 9px 5%;
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.35;
+  text-align: left;
+  background: var(--tint);
+}
+.chatPin strong {
+  display: block;
+  font-size: 13px;
+  color: var(--link);
+}
+.chatPin svg {
+  color: var(--link);
+}
+.chatPin:hover strong {
+  text-decoration: underline;
+}
+.pinnedMessage .chatBubble {
+  box-shadow: 0 0 0 2px #f6b42c;
+}
+.chatControls .stepChat {
+  margin-right: auto;
+}
+.chatControls svg {
+  width: 16px;
+  height: 16px;
+}
+.chatPlan .storyBar {
+  flex: none;
+}
+.chatPlan .storyBar .liveBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #24146e99;
+  color: #fff;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 16px;
+}
+.liveBadge.shared::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6ff9ba;
+}
+.planHeadline {
+  margin: 20px 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.planHeadline strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 950;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.chatPlan h4 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  color: var(--link);
+  font-weight: 900;
+}
+.dateRow > strong {
+  margin-right: auto;
+}
+.storyRow.supplyRow small {
+  font-weight: 800;
+}
+.emptyCheck {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 2px solid var(--border);
+  border-radius: 7px;
+}
+.storyRow.waitingCar {
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  background: transparent;
+  border: 2px dashed color-mix(in srgb, var(--link) 28%, transparent);
+}
+.carRow small:last-child {
+  color: var(--pine);
+  font-weight: 850;
+}
+.storyOutcome:not(.complete) {
+  background: var(--card);
+  color: var(--link);
+}
+@media (max-width: 800px) {
+  .planHeadline {
+    margin: 14px 0 12px;
+    font-size: 14px;
+  }
+  .chatPlan h4 {
+    margin-bottom: 6px;
+    font-size: 16px;
+  }
+  .chatPlan .storyBar .liveBadge {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .chatPin {
+    font-size: 13px;
+    padding-block: 6px;
+  }
+  .chatMessage .chatBubble {
+    max-width: 84%;
+  }
+  .chatControls {
+    gap: 3px;
+    padding: 5px 2%;
+  }
+  .chatControls .nextChat svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .chatControls .stepChat svg {
+    display: none;
+  }
+  .chatPlan .storyBar {
+    gap: 6px;
+  }
+  .chatPlan .storyBar h3 {
+    font-size: 17px;
+  }
+  .storyRow strong {
+    font-size: 13px;
+  }
+}
+
+@container (max-width:376px) {
+  .chatPlan .storyBar h3 {
+    font-size: 17px;
+  }
+  .chatPlan .storyBar {
+    gap: 6px;
+  }
+  .chatPlan .storyBar .liveBadge {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+}
+@media (min-width: 801px) and (max-width: 920px) {
+  .chatControls button {
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+  .chatWindow .storyBar {
+    gap: 8px;
+    --face: 30px;
+  }
+  .chatWindow .storyBar h3 {
+    font-size: 19px;
+  }
+}

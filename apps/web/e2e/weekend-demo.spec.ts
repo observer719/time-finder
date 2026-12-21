@@ -1,0 +1,50 @@
+import { test, expect } from "@playwright/test";
+import { BASE } from "../../../playwright.config";
+
+for (const width of [320, 390, 1280]) test("The weekend demo is local and resets when closed at " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 880 });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: width === 390 ? "dark" : "light" });
+  await page.goto(BASE);
+  const button = page.getByRole("button", { name: "Try the demo" });
+  const dialog = page.getByRole("dialog");
+  const saved: string[] = [];
+  page.on("request", r => { if (r.method() !== "GET") saved.push(r.url()); });
+  await button.click();
+  const days = dialog.locator(".demoDays button");
+  await expect(days).toHaveCount(8);
+  expect(await days.locator("small").allTextContents()).toEqual(await page.locator(".miniGrid small").allTextContents());
+  await dialog.getByRole("button", {name:"Flower"}).click();
+  const first = days.first();
+  const count = parseInt(await first.locator("small").innerText());
+  await first.click();
+  await expect(first.locator("small")).toHaveText((count+1) + " free");
+  await expect(dialog.getByText("Free on 1 day")).toBeVisible();
+  if (process.env.OUT) await dialog.screenshot({path:process.env.OUT + "/dates-" + width + ".png"});
+  for (const step of ["Maybe", "Busy", "Tap to vote"]) {
+    await first.click();
+    await expect(first).toHaveAccessibleName(new RegExp(step + "$"));
+    await expect(first.locator("small")).toHaveText(count + " free");
+  }
+  await first.click();
+  await dialog.getByText("Bring list", {exact:true}).click();
+  await dialog.getByRole("button", {name:/Cold drinks/}).click();
+  await expect(dialog.locator(".demoSummary")).toContainText("Cold drinks");
+  if (process.env.OUT) await dialog.screenshot({path:process.env.OUT + "/bring-" + width + ".png"});
+  await dialog.getByText("Carpool", {exact:true}).click();
+  await dialog.getByRole("button", {name:/Alex/}).click();
+  await dialog.getByRole("button", {name:/Switch car/}).click();
+  await expect(dialog.locator(".demoSummary")).toContainText("Riding with Maya");
+  await expect(dialog.getByRole("button", {name:/Alex/})).toContainText("2 seats left");
+  if (process.env.OUT) await dialog.screenshot({path:process.env.OUT + "/ride-" + width + ".png"});
+  await dialog.getByRole("button", {name:/Leave car/}).click();
+  await expect(dialog.locator(".demoSummary")).toContainText("No lift chosen");
+  expect(await dialog.evaluate(d => d.scrollWidth - d.clientWidth)).toBe(0);
+  await dialog.getByText("Reset demo").click();
+  await expect(dialog.getByRole("button", {name:"Star"})).toHaveAttribute("aria-pressed","true");
+  await expect(dialog.locator(".demoSummary")).toContainText("Nothing to bring yet");
+  await first.click();
+  await page.keyboard.press("Escape");
+  await button.click();
+  await expect(dialog.getByRole("button",{name:/Tap to vote/})).toHaveCount(8);
+  expect(saved).toEqual([]);
+});

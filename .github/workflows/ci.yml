@@ -1,0 +1,29 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.28.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      # The real map extract lives outside the repo, so give the browser tests an empty tiles file:
+      # that runs the tiled-map code (pins, markers) without downloading 0.6 GB.
+      - run: node scripts/make-test-tiles.mjs "$RUNNER_TEMP/tiles/basemap.pmtiles"
+      - run: pnpm test:e2e -- --trace off
+        env:
+          TILES_DIR: ${{ runner.temp }}/tiles
+

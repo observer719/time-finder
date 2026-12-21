@@ -1,0 +1,37 @@
+# Time Finder, self-hosted.
+#   cp .env.example docker/.env    (then set BASE_URL and SESSION_SECRET)
+#   docker compose -f docker/compose.yaml up -d --build
+# Settings live in docker/.env (chmod 600, never committed). See .env.example.
+services:
+  app:
+    image: ${TIMEFINDER_IMAGE:-timefinder:local}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: timefinder
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/timefinder.db
+      PORT: "8787"
+    volumes:
+      - ${TIMEFINDER_DATA:-./data}:/data
+      - ${TIMEFINDER_BACKUP:-./backup}:/backup
+    ports:
+      # Only reachable from this computer by default. Put a reverse proxy or tunnel in front, or set TIMEFINDER_BIND.
+      - "${TIMEFINDER_BIND:-127.0.0.1}:8787:8787"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  # Optional: publish the site through a Cloudflare Tunnel without opening a port.
+  # Set TUNNEL_TOKEN in docker/.env, then: docker compose -f docker/compose.yaml --profile tunnel up -d
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [app]

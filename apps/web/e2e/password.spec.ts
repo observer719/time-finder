@@ -1,0 +1,70 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { joinAs } from "./helpers";
+import { BASE } from "../../../playwright.config";
+
+const OUT = process.env.OUT;
+
+test("A37: make a locked plan, let a guest in, change the password, remove them", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const scale = OUT ? 2 : 1;
+  const org = await (await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: scale })).newPage();
+  expect((await org.request.post(`${BASE}/api/v1/admin/session`, { data: { token: "e2e-token" } })).ok()).toBe(true);
+  await org.goto(`${BASE}/admin`);
+  await org.locator(".newEvent > summary").click();
+  await org.getByLabel("Title").fill("Secret beach day");
+  await org.getByLabel("From").fill("2027-01-16");
+  await org.getByLabel("To", { exact: true }).fill("2027-01-24");
+  await org.getByText("Voting and privacy").click();
+  const ask = org.locator(".newEvent").getByLabel("Ask guests for a password");
+  await expect(ask).not.toBeChecked();
+  await ask.check();
+  await org.getByLabel(/Guest password/).fill("prawns");
+  if (OUT) await org.locator(".newEvent").screenshot({ path: `${OUT}/password-create.png` });
+  const made = org.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/v1/plans"));
+  await org.getByRole("button", { name: "Make the plan" }).click();
+  const slug = (await (await made).json()).data.slug as string;
+
+  const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: scale })).newPage();
+  await guest.goto(`${BASE}/p/${slug}`);
+  await expect(guest.getByRole("heading", { name: "This plan has a password" })).toBeVisible();
+  expect(await guest.content()).not.toContain("Secret beach day");
+  expect((await new AxeBuilder({ page: guest }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  if (OUT) await guest.screenshot({ path: `${OUT}/password-guest.png` });
+  await guest.getByLabel("Password").fill("nope");
+  await guest.getByRole("button", { name: "Open the plan" }).click();
+  await expect(guest.getByRole("alert")).toContainText("not the password");
+  await guest.getByLabel("Password").fill("prawns");
+  await guest.keyboard.press("Enter");
+  await expect(guest.getByText("Secret beach day").first()).toBeVisible();
+  await joinAs(guest, slug, "Alex");
+
+  await org.goto(`${BASE}/p/${slug}?tab=edit`);
+  const settings = org.getByRole("group", { name: "Guest password" });
+  await settings.getByRole("button", { name: "Change password" }).click();
+  await settings.getByLabel(/New password/).fill("sausages");
+  await settings.getByLabel("Also ask people who've already joined").check();
+  if (OUT) await org.locator("#settings").screenshot({ path: `${OUT}/password-settings.png` });
+  await settings.getByRole("button", { name: "Save password" }).click();
+  await expect(settings.getByRole("button", { name: "Change password" })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("heading", { name: "This plan has a password" })).toBeVisible();
+  await guest.getByLabel("Password").fill("sausages");
+  await guest.keyboard.press("Enter");
+  await expect(guest.getByText("You are Alex")).toBeVisible();
+
+  await org.getByRole("button", { name: "Remove", exact: true }).first().click();
+  const sheet = org.getByRole("dialog", { name: "Remove Alex?" });
+  await expect(sheet.getByLabel("Stop them coming back")).toBeChecked();
+  expect((await new AxeBuilder({ page: org }).include("[role=dialog]").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  if (OUT) await org.screenshot({ path: `${OUT}/password-remove.png` });
+  await sheet.getByRole("button", { name: "Remove Alex" }).click();
+  await expect(settings.getByText("1 person is blocked from coming back.")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("heading", { name: "You're not on this plan any more" })).toBeVisible();
+  if (OUT) await guest.screenshot({ path: `${OUT}/password-removed.png` });
+  await settings.getByRole("button", { name: "Let them back in" }).click();
+  await expect(settings.getByText("blocked from coming back")).toHaveCount(0);
+  await guest.reload();
+  await expect(guest.getByRole("heading", { name: "This plan has a password" })).toHaveCount(0);
+});

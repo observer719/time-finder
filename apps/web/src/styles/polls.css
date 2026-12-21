@@ -1,0 +1,15 @@
+/* Polls (A40) */
+.poll { border: 0; padding: 14px 0 0; margin-inline: 0; min-width: 0; border-top: 1px solid var(--line-2); }
+.poll legend { float: left; width: 100%; padding: 0; font-weight: 800; font-size: 1.08rem; overflow-wrap: anywhere; }
+.poll legend + * { clear: both; }
+.poll ul, .poll ol { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.pollOption { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 12px; }
+.pollOption.lead { border-color: currentColor; }
+.pollOption > * { position: relative; }
+.pollOption > .bar { position: absolute; inset: 0 auto 0 0; background: var(--line); transition: width 0.3s; }
+.pollOption .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pollOption .what small { display: block; }
+.pollOption .count { font-weight: 800; white-space: nowrap; }
+.pollOption input { flex: none; }
+.pollOption .move { display: flex; gap: 4px; }
+.pollOption .move .btn { min-width: 44px; min-height: 44px; padding: 0; }

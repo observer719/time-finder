@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.db
+*.db-*
+.env
+test-results/
+playwright-report/
+apps/web/e2e/screenshots/
+apps/server/public/tiles/*.pmtiles
+data-src/
+
+# Local only: settings, data and large files
+.env.*
+!.env.example
+*.env
+*.log
+*.db.before-*
+*.mmdb
+*.pmtiles
+/tiles/
+/places/
+/demo/
+.DS_Store

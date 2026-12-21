@@ -1,0 +1,1 @@
+ALTER TABLE `participants` ADD `sticker_shape` text DEFAULT 'circle' NOT NULL;

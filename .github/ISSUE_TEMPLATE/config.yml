@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/observer719/time-finder/discussions
+    about: Ask a question or share an idea that isn't ready to be an issue yet.
+  - name: Report a security problem privately
+    url: https://github.com/observer719/time-finder/security/advisories/new
+    about: Please don't open a public issue for security problems.

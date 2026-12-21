@@ -1,0 +1,1 @@
+ALTER TABLE `participants` ADD `declined` integer DEFAULT false NOT NULL;
