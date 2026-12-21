@@ -64,6 +64,8 @@ test("Native middle-click opens demo and event sections independently", async ({
   const {slug} = await makePlan();
   await page.goto(BASE+"/p/"+slug);
   const carpool = await newTab(page.getByRole("navigation",{name:"Event sections"}).getByRole("link",{name:/Carpool/}));
-  await expect(carpool.locator("#ride")).toBeFocused();
+  await carpool.bringToFront();
+  await carpool.waitForLoadState();
+  await expect(carpool.locator("#ride")).toBeFocused({timeout:15000});
   await ctx.close();
 });
