@@ -1,3 +1,5 @@
+import { useEffect, useState } from "preact/hooks";
+import type { PlanView } from "../lib/types";
 const paths = {
   edit: "M15 5l4 4M4 20l4-1L21 6a2.83 2.83 0 0 0-4-4L4 15l-1 5Z",
   saved: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM7.5 12l3 3 6-6",
@@ -12,6 +14,7 @@ const paths = {
   note: "M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8m-8 4h4",
   pin: "M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   dates: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 11h18M8 16l2 2 5-4",
+  hand: "M7 12V6a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-12 5l-4-6a1.6 1.6 0 0 1 2.5-2L7 14v-2Z",
   ride: "M4 17H2v-5l3-6h10l3 4 4 2v5h-2M8 17h8M8 17a2 2 0 1 0-4 0 2 2 0 0 0 4 0Zm12 0a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z",
   list: "M4 8h16l1 13H3L4 8Zm4 2V6a4 4 0 1 1 8 0v4",
   settings: "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
@@ -19,16 +22,75 @@ const paths = {
 export function PlanIcon({ name }: { name: keyof typeof paths }) {
   return <svg class="planIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 }
+function sectionUrl(id: string) {
+  const query = new URLSearchParams();
+  if (new URLSearchParams(location.search).get("tab") === "edit") query.set("tab","edit");
+  query.set("section", id);
+  return location.pathname + "?" + query;
+}
+function follow(id: string) {
+  return (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    e.preventDefault();
+    jumpTo(id);
+  };
+}
+function jumpTo(id: string) {
+  const section = document.getElementById(id);
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ block: "start" });
+}
+
+export function PlanContents({ view, organiser = false }: { view: PlanView; organiser?: boolean }) {
+  const [current, setCurrent] = useState("overview");
+  useEffect(() => {
+    const target = new URLSearchParams(location.search).get("section");
+    if (target && /^(overview|dates|ride|list|settings|\d{4}-\d{2})$/.test(target)) jumpTo(target);
+  }, []);
+  const { features, dates } = view.plan;
+  const { seats_free: seats, need_lift: waiting } = view.carpool.summary;
+  const months = [...new Set(dates.map(d => d.slice(0,7)))];
+  const sections = ["overview", "dates", ...(months.length > 1 ? months : []), "ride", "settings"].join(",");
+  useEffect(() => {
+    const ids = sections.split(",");
+    const update = () => {
+      if (window.innerWidth < 1180) return;
+      const active = ids.filter(id => {
+        const element = document.getElementById(id);
+        return element && element.getBoundingClientRect().top <= 120;
+      });
+      setCurrent(active.at(-1) ?? "overview");
+    };
+    update();
+    window.addEventListener("scroll", update, {passive:true});
+    window.addEventListener("resize", update);
+    return () => { window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
+  }, [sections]);
+  const link = (id:string, title:string, icon?:keyof typeof paths, sub?:string) =>
+    <a key={id} href={sectionUrl(id)} aria-current={current === id ? "location" : undefined}
+      onClick={follow(id)}>
+      {icon && <PlanIcon name={icon}/>}<span>{title}{sub && <small>{sub}</small>}</span>
+    </a>;
+  return <nav class="eventContents" aria-label="Event sections">
+    <strong>On this page</strong>
+    {link("overview", "Overview", "chart")}
+    {link("dates", "Calendar", "dates", dates.length + (dates.length === 1 ? " date" : " dates"))}
+    {months.length > 1 && <div class="monthLinks">{months.map(m => link(m,
+      new Date(m + "-01T12:00:00").toLocaleDateString("en-GB",{month:"short",year:"numeric"})))}</div>}
+    {features.transport ? link("ride", "Carpool", "ride",
+      seats + (seats === 1 ? " seat free" : " seats free") + (waiting ? " · " + waiting + " waiting" : ""))
+      : features.map && link("ride", "Map", "pin")}
+    {features.bring_list && link("list","Bring list","list")}
+    {organiser && link("settings","Settings","settings")}
+  </nav>;
+}
+
 export function PlanNav({ rides, supplies, organiser = false }: { rides: boolean; supplies: boolean; organiser?: boolean }) {
   const jump = (id: keyof typeof paths, label: string) => (
-    <button type="button" onClick={() => {
-      const section = document.getElementById(id);
-      section?.focus({ preventScroll: true });
-      section?.scrollIntoView({ block: "start" });
-    }}>
+    <a href={sectionUrl(id)} onClick={follow(id)}>
       <PlanIcon name={id} />
       {label}
-    </button>
+    </a>
   );
   return (
     <nav class="planJumps" aria-label="Event sections">

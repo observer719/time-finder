@@ -1,9 +1,11 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { PREVIEW_VERSION } from "@timefinder/shared";
 import { href } from "../lib/api";
-import { Badge, Friend } from "./DemoPuck";
+import { Badge, Friend, GuestPucks, ReplyCounts, ReplyKey, totals, votes } from "./DemoPuck";
 import { ArrowRight, CalendarCheck, Car, Check, ShieldCheck } from "./icons";
 import type { forecast, Live } from "./demo";
+import { AnswerPicker, MultiSelect, useSelection } from "../components/Availability";
+import type { State } from "../lib/types";
 import "./demo.css";
 
 const outings: Record<string, [string, string, string]> = {
@@ -17,37 +19,53 @@ const lifts = [
   { driver: "Alex", id: 1, from: "Central Station", seats: 2 },
   { driver: "Maya", id: 6, from: "Town Hall", seats: 1 },
 ];
-const votes = ["Tap to vote", "Free", "Maybe", "Busy"];
 const dayLabel = (date: string) => new Date(date + "T12:00:00").toLocaleDateString("en-GB", {
   weekday: "short", month: "short", day: "numeric",
 });
 
 export function Demo({ example, live }: { example: ReturnType<typeof forecast>; live: Live }) {
   const [tab, select] = useState(0);
-  const [answers, vote] = useState<Record<string, number>>({});
+  const [answers, vote] = useState<Record<string, State | null>>({});
+  const selection = useSelection();
+  const picker = useRef<HTMLDialogElement>(null);
+  const [picking, setPicking] = useState<string[]>([]);
+  const openPicker = (dates: string[]) => {
+    setPicking(dates);
+    picker.current?.showModal();
+  };
+  const apply = (answer: State | null) => {
+    const next = { ...answers };
+    for (const date of picking) next[date] = answer;
+    vote(next);
+    picker.current?.close();
+    selection.reset();
+  };
   const [claimed, bring] = useState<string[]>([]);
   const [ride, join] = useState<number | null>(null);
   const [puck, pick] = useState(0);
   const [art, first, second] = outings[example.title];
   const options = ["★", "♥", "✿", "☀"];
   const colours = [5, 2, 1, 4];
-  const myPuck = () => <Badge text={options[puck]} colour={colours[puck]} name="You" />;
-  const count = (d: Live["entries"][number]) => d.free.length + Number(answers[d.date] === 1);
+  const myPuck = (state?: State) => <Badge state={state} text={options[puck]} colour={colours[puck]} name="You" />;
+  const count = (d: Live["entries"][number]) => d.free.length + Number(answers[d.date] === "free");
   const best = live.entries.reduce((top, d) => count(d) > count(top) ? d : top,
     live.entries.find(d => d.date === live.best)!);
-  const free = Object.values(answers).filter(answer => answer === 1).length;
+  const availability = (Object.keys(votes) as State[]).map(state => {
+    const n = Object.values(answers).filter(answer => answer === state).length;
+    return n ? votes[state] + " on " + n + (n === 1 ? " day" : " days") : "";
+  }).filter(Boolean);
   const summary = [
-    free ? "Free on " + free + (free === 1 ? " day" : " days") : "No free days yet",
+    availability.join(" · ") || "No dates answered yet",
     claimed.length ? claimed.join(", ") : "Nothing to bring yet",
     ride === null ? "No lift chosen" : "Riding with " + lifts[ride].driver,
   ];
   const tabs = ["Dates", "Bring list", "Carpool"];
-  const reset = () => { vote({}); bring([]); join(null); pick(0); select(0); };
+  const reset = () => { selection.reset(); vote({}); bring([]); join(null); pick(0); select(0); };
 
   return <div class="demoLayout">
     <div class="demoMain">
       <div class="demoNav" role="group" aria-label="Explore the demo">
-        {tabs.map((label, i) => <button key={label} aria-pressed={tab === i} onClick={() => select(i)}>
+        {tabs.map((label, i) => <button key={label} aria-pressed={tab === i} onClick={() => { selection.reset(); select(i); }}>
           {i === 0 ? <CalendarCheck /> : i === 1 ? <Check /> : <Car />}{label}
         </button>)}
       </div>
@@ -59,19 +77,31 @@ export function Demo({ example, live }: { example: ReturnType<typeof forecast>; 
             <Badge text={symbol} colour={colours[i]} />
           </button>)}
         </div>
-        <p>Tap a day for free, maybe, busy or clear.</p>
+        <div class="demoTools">
+          <MultiSelect selection={selection} onPick={() => openPicker(selection.selected)} />
+          {!selection.multi && <p>Pick a day to respond.</p>}
+        </div>
+        <dialog ref={picker} class="demoAnswer" aria-label="Set availability"
+          onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+          <div>
+            <h3>{picking.length === 1 ? dayLabel(picking[0]) : picking.length + " dates selected"}</h3>
+            <AnswerPicker labels={votes} value={picking.length === 1 ? answers[picking[0]] ?? null : undefined} onChoose={apply} />
+            <button onClick={() => picker.current?.close()}>Cancel</button>
+          </div>
+        </dialog>
+        <ReplyKey />
         <div class="demoDays">
           {live.entries.map(d => {
-            const answer = answers[d.date] || 0;
-            return <button key={d.date} data-vote={answer} data-top={d.date === best.date}
-              aria-label={dayLabel(d.date) + " · " + count(d) + " free · " + votes[answer]}
-              onClick={() => vote({ ...answers, [d.date]: (answer + 1) % votes.length })}>
-              <b>{dayLabel(d.date)}</b><small>{count(d)} free</small>
-              <span class="stack" aria-hidden="true">
-                {d.free.slice(0, 3).map(id => <Friend key={id} id={id} />)}
-                {d.free.length > 3 && <span class="badge">+{d.free.length - 3}</span>}
-              </span>
-              <span class="demoVote">{answer === 1 && myPuck()}{answer ? votes[answer] : "+"}</span>
+            const answer = answers[d.date];
+            const counts = totals(d, answer);
+            const selected = selection.multi && selection.selected.includes(d.date);
+            return <button key={d.date} data-vote={answer ?? "none"} aria-pressed={selection.multi ? selected : undefined} data-top={d.date === best.date}
+              aria-label={dayLabel(d.date) + " · " + counts.free + " free · " + counts.maybe + " tentative · " + counts.busy + " can’t make it · " + (answer ? votes[answer] : "Tap to vote")}
+              onClick={() => selection.multi ? selection.toggle(d.date) : openPicker([d.date])}>
+              <b>{dayLabel(d.date)}</b>
+              <span class="demoVote">{selection.multi ? (selected ? "✓" : "+") : answer ? myPuck(answer) : "+"}</span>
+              <GuestPucks day={d} />
+              <ReplyCounts counts={counts} />
             </button>;
           })}
         </div>

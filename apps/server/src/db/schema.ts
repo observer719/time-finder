@@ -324,3 +324,16 @@ export const planPictures = sqliteTable("plan_pictures", {
   jpeg: blob("jpeg", { mode: "buffer" }).notNull(),
   createdAt: text("created_at").notNull(),
 });
+
+export const proposals = sqliteTable(
+  "proposals",
+  {
+    id: text("id").primaryKey(),
+    planId: text("plan_id").notNull().references(() => plans.id, { onDelete: "cascade" }),
+    participantId: text("participant_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    time: text("time").notNull(),
+    accepted: integer("accepted", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [index("proposals_plan").on(t.planId)],
+);

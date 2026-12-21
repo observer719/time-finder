@@ -94,7 +94,7 @@ describe("A13 organiser picks the plan's parts", () => {
     const { app } = setup();
     const { org, base } = await makePlan(app, { features: { transport: false, board: false } });
     const v = (await org.get(base)).data;
-    expect(v.plan.features).toEqual({ transport: false, bring_list: true, board: false, map: true, calendar: true });
+    expect(v.plan.features).toEqual({ transport: false, bring_list: true, board: false, map: true, calendar: true, proposals: true });
     const f = client(app);
     const j = await join(f, base, "Uma");
     expect((await f.post(`${base}/notes`, { text: "hi" })).status).toBe(409);

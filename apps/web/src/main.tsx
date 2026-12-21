@@ -1,3 +1,4 @@
+import { FeedbackLink, GitHubLink } from "./components/FeedbackLinks";
 import { render } from "preact";
 import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
@@ -26,9 +27,16 @@ function App() {
   if ((m = path.match(planPath))) return <PlanEntry slug={m[1]} />;
   if (/^\/admin\/?$/.test(path)) return <AdminHome />;
   if (/^\/admin\/analytics\/?$/.test(path)) return <AnalyticsPage />;
+  if (path === "/login") return <AccountPage login />;
   if (/^\/account\/?$/.test(path)) return <AccountPage />;
   return <div class="wrap"><p>Nothing here.</p></div>;
 }
 
 render(<BrandTools account={accountView} plan={isPlan} />, document.getElementById("bar-tools")!);
-render(<App />, document.getElementById("app")!);
+render(<>
+  <App />
+  {(isPlan || path === "/login" || path.startsWith("/account")) && <footer class="feedbackFooter">
+    <FeedbackLink />
+    <GitHubLink />
+  </footer>}
+</>, document.getElementById("app")!);

@@ -4,7 +4,8 @@ import { linkName, formatRun } from "@timefinder/shared";
 import { PreviewPicker, uploadPicture } from "../components/PreviewPicker";
 import { CalendarPeople } from "../components/CalendarPeople";
 import { PageLoading } from "../components/Brand";
-import { PlanIcon, PlanNav } from "../components/PlannerArt";
+import { Proposals } from "../components/Proposals";
+import { PlanContents, PlanIcon, PlanNav } from "../components/PlannerArt";
 import { useState } from "preact/hooks";
 import { formatDay, formatRange, isWeekend, rankDays, LIMITS } from "@timefinder/shared";
 import { neededFirst } from "../components/BringLists";
@@ -72,9 +73,10 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
   const pick = (d: string | null) => act(async () => { await api("PATCH", `/plans/${slug}`, { chosen_date: d }); if (d) confetti(); }, d ? `Picked ${formatRun(d, runEnd(d))}!` : "Cleared");
 
   return (
-    <div class={`wrap ${plan.features.bring_list ? "rails" : ""}`}>
+    <div class={`wrap eventPage ${plan.features.bring_list ? "rails" : ""}`}>
+      <PlanContents view={view} organiser />
       <main class="rail-main stack">
-      <header class="top">
+      <header id="overview" tabIndex={-1} class="top">
         <div style="min-width:0;flex:1 1 260px">
           <p class="small"><a href={href("/admin")}>← All plans</a></p>
           <h1>{plan.title}</h1>
@@ -128,10 +130,11 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
         </div>
       </section>
       <section id="dates" tabIndex={-1} class="card cal-main">
+        <Proposals view={view} act={act}/>
         <CalendarPeople view={view} renderCalendar={() => <>
         <h2><PlanIcon name="chart"/>Heat map</h2>
         <p class="small muted">Darker = more people free.{plan.min_people > 0 ? ` A dot means at least ${plan.min_people} free.` : ""} Tap a day to see who.</p>
-        <HeatMap min={plan.min_people} days={view.days} total={view.participants.length} chosen={plan.chosen_date} chosenEnd={plan.chosen_end} onPick={(d) => setSheet({ t: "day", date: d })} />
+        <HeatMap today={plan.today} min={plan.min_people} days={view.days} total={view.participants.length} chosen={plan.chosen_date} chosenEnd={plan.chosen_end} onPick={(d) => setSheet({ t: "day", date: d })} />
         </>} />
       </section>
       <section class="card">

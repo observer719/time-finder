@@ -40,7 +40,7 @@ export function forecast(start: string) {
       date,
       free: ids.slice(0, count),
       maybe: date === best || next(3) === 0 ? [ids[count]] : [],
-      busy: next(4) === 0 ? [ids[7]] : [],
+      busy: date === best || next(2) === 0 ? [ids[7]] : [],
     };
   });
   return { title, place, address, start, end: addDays(start, 29), best, entries };
@@ -59,7 +59,7 @@ export function liveStep(now: Live, base: Entry[], random: () => number = Math.r
   const i = pick(now.entries.length), day = now.entries[i], drift = day.free.length - base[i].free.length;
   const others = [...Array(8).keys()].filter((p) => !day.free.includes(p));
   const join = others.length > 0 && (drift <= -2 || day.free.length === 0 || (drift < 2 && random() < 0.5 - drift * 0.15));
-  const from = join ? others : day.free.slice(0, 3); // the three you can see
+  const from = join ? others : day.free;
   const person = from[pick(from.length)], without = (l: number[]) => l.filter((p) => p !== person);
   const next = { ...day, free: without(day.free), maybe: without(day.maybe), busy: without(day.busy) };
   if (join) next.free = [person, ...next.free];

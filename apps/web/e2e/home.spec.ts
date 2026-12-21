@@ -18,11 +18,12 @@ test("A36: the landing page leads into the app, and fits a phone", async ({ page
   }
   await page.getByRole("link", { name: "How it works" }).first().click();
   await expect(page.getByRole("heading", { name: "How it works" })).toBeInViewport();
-  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("link", { name: "Try the demo" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /Tap to vote/ }).first().click();
+  await page.getByRole("group",{name:"Your answer"}).getByRole("button",{name:"Free",exact:true}).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: /· Free$/ })).toHaveCount(1);
   await page.getByRole("button", { name: "Close" }).click();
-  for (const name of ["Find a Time now", "New plan", "Sign in"]) {
+  for (const name of ["Find a Time now", "New plan"]) {
     await page.goto(BASE);
     await page.getByRole("link", { name }).first().click();
     await expect(page.getByRole("button", { name: "Create free account" })).toBeVisible();
@@ -83,7 +84,7 @@ test("A39: the sample calendar moves by itself, isn't clickable, and keeps still
     if (process.env.OUT && reducedMotion === "no-preference") { await note.fill(""); await page.screenshot({ path: `${process.env.OUT}/landing-live-after.png` }); }
     await paper.click({ position: { x: 60, y: 60 } });
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("button", { name: "Try the demo" }).click();
+    await page.getByRole("link", { name: "Try the demo" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.context().close();
   }

@@ -120,6 +120,13 @@
       "when": 1797749826676,
       "tag": "0016_event_length",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797819614403,
+      "tag": "0017_guest_proposals",
+      "breakpoints": true
     }
   ]
 }

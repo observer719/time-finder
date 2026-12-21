@@ -1,3 +1,4 @@
+import { proposalList } from "./proposals";
 import { ownPicture } from "./preview";
 import { pollsView } from "./polls";
 import { agentOnPlan } from "./agent-links";
@@ -117,6 +118,7 @@ export function planView(s: Services, plan: PlanRow, actor: Actor) {
     notes: noteRows.map((n) => ({ id: n.id, participant_id: n.participantId, date: n.date, text: n.text, colour: n.colour, created_at: n.createdAt })),
     items: itemsView(s, plan),
     carpool: carpoolView(s, plan, people, canSeeAll),
+    proposals: proposalList(s, plan, canSeeAll, mine),
     polls: pollsView(s, plan, canSeeAll, mine),
   };
 }

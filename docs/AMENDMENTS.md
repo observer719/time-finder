@@ -159,3 +159,36 @@ The homepage and sign-up notices now read “Accounts are automatically deleted 
 - The new plan form uses the same four future weekends. It shows the available dates or complete trips before the organiser submits. Date ranges and start-day restrictions are still editable.
 - Write invitation appears after creation and in organiser tools. It loads the current event when opened, previews the picture and offers wording for invitations, reminders and confirmed dates as appropriate. Copy and Share include the public guest link. Drafts stay in the open editor. Password-protected events start with a generic message, artwork and a link with no title. The organiser sends the password separately.
 - Covered phone and desktop demo interactions, the account and site organiser flows, two-day weekends, locked links, copied messages and final dates. No database or API changes in this pass.
+
+## Astra (Chatgpt) — Public feedback on GitHub
+
+- Feedback and GitHub links go to the public repository, https://github.com/observer719/time-finder, where comments, bugs and suggestions are issues.
+- The homepage has Feedback and GitHub links in desktop navigation, the mobile menu and the footer. Event and account screens have the same destinations in the footer. Links open separately, suppress the referrer and never include any event or account data. The GitHub icon is bundled locally.
+- Anyone can browse issues. Posting requires a GitHub account. The page and forms warn people to leave out private details. No mail agent, application database or new event API is involved.
+- Checked the links at phone and desktop widths and intercepted outbound requests from a temporary event to confirm that no referral or event link left the page.
+
+## Astra (Chatgpt) — Compact weeks and availability picker
+
+- The calendar and organiser heat map use the event’s local date. Weeks without a remaining event date shrink to a grey row. Guests can still inspect replies and notes on past days. Progress, weekend shortcuts and clearing answers cover today and future dates only.
+- Date tiles show up to two rows of pucks based on available width. Pucks open guest details and the extra count opens the day’s list. Hidden results follow the event’s visibility settings.
+- Tap a date to choose Free, Maybe, Busy or Clear. With Multi-select checked, tap dates to include or exclude them, then choose Set availability and one answer. Closing the picker leaves votes untouched. The interactive homepage demo uses the same choices and keeps its replies local.
+- Tested crowded tiles at 320, 390, 1024 and 1440 pixels, including dark mode. Covered saving multiple dates, changing the selection, retaining earlier notes and times, and a finished event spanning two months. No API or storage changes.
+
+## Astra (Chatgpt) — Show every reply in the weekend demo
+
+- The homepage sample and Try the demo share the same guest pucks and totals for Free, Tentative and Can’t make it. The sample starts with all three on the leading date. Question marks and crosses keep replies distinguishable without colour.
+- The demo uses the new labels for single and multi-date replies. Counts include your answer, and Your plan summarises the dates in each category. Only Free counts towards Most free. Closing or resetting the demo clears your local changes.
+- The live event picker and saved response values are unchanged. Browser checks cover both calendars, switching and clearing answers, group selection, and light and dark layouts.
+
+## Astra (Chatgpt) — Calendar guests, section links and proposed times
+
+- Who’s who groups replies into Answered, Not answered yet and Not available at all. Declining the event or marking every day busy puts a guest in the last group. A partial reply stays in Answered. Only organisers see unused invitation names. The car and raised hand show seats, passengers and guests waiting for a lift on hover, keyboard focus or in guest details.
+- The left contents menu on wide screens links to the calendar, months, rides, supplies and organiser settings when available. Smaller screens keep the compact navigation. Section links use the query string because legacy organiser links reserve the URL fragment for the current tab.
+- Guests who joined can propose a date and start time after today in the event time zone. An organiser can accept, dismiss or switch off new suggestions. Proposals default to enabled. Approval adds a voting option and preserves existing availability. Hidden results keep pending suggestions private and omit the proposer’s identity for other guests on accepted suggestions.
+- Migration 0017_guest_proposals stores suggestions against the event and participant, cascades deletes and keeps suggestions on guest merges. Browser and server tests cover approval, permissions, withdrawal, disabling and hidden results.
+
+## Astra (Chatgpt) — Homepage sign-in and new tabs
+
+- The homepage header, mobile menu and footer link to /login for signed-out visitors and My events for signed-in visitors. On phones up to 480px, New plan is in the menu and the main call to action remains visible. Sign-in uses the existing passkey flow. Guests can follow their host’s link without signing in.
+- Account history, settings, account management, the demo, agent help and event sections are native links. Standard clicks retain the in-page experience. Modified clicks, context menus and long presses can open independent tabs. Account sections support browser history and reload.
+- Browser checks cover header widths from 320 to 1280px, signing in with a virtual passkey, reloading settings, browser Back and opening a separate tab by middle-click.

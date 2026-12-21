@@ -28,13 +28,13 @@ h2 {letter-spacing:-.034em}
 .field > span:first-child {font-weight:800}
 input:focus-visible, textarea:focus-visible, select:focus-visible {outline-offset:2px}
 .appbar-in {justify-content:space-between;gap:8px}
-.barTools, .planJumps, .planJumps button, .eventLabel {display:flex;align-items:center;gap:8px}
+.barTools, .planJumps, .planJumps a, .eventLabel {display:flex;align-items:center;gap:8px}
 .barTools {gap:14px}
 .themeSwitch {
   border:0;border-radius:14px;display:grid;place-items:center;background:none;
   width:44px;height:44px;padding:0;cursor:pointer;
 }
-.themeSwitch:hover,.planJumps button:hover {background:var(--accent-soft)}
+.themeSwitch:hover,.planJumps a:hover {background:var(--accent-soft)}
 .themeSwitch svg,.planJumps svg {width:20px;height:20px;flex:none}
 .accountLink {font-size:.95rem;text-decoration:none;font-weight:850;color:var(--accent)}
 .accountLink:hover {text-decoration:underline}
@@ -150,7 +150,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {outline-offse
 .modebar .tabs a:not([aria-current]) {color:var(--ink-2)}
 .modebar > span {font-weight:850;color:var(--accent)}
 .planJumps {flex-wrap:wrap;margin:16px 0}
-.planJumps button {
+.planJumps a {
   border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);
   padding:10px 15px;min-height:44px;cursor:pointer;font-weight:800;font-size:.9rem;
 }
@@ -196,7 +196,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {outline-offse
   .top .me-box {flex:1 1 100%}
   .card:not(.cal-main,.mf,.bestcards .card) {padding:16px}
   .planJumps {flex-wrap:nowrap;gap:5px}
-  .planJumps button {flex:1;padding:7px 3px;gap:3px;flex-direction:column;font-size:.76rem}
+  .planJumps a {flex:1;padding:7px 3px;gap:3px;flex-direction:column;font-size:.76rem}
   #dates,#ride,#list,#settings {scroll-margin-top:12px}
   .barTools {gap:4px}
   .accountLink {font-size:.84rem}
@@ -240,7 +240,7 @@ h2>.planIcon {width:32px;height:32px;padding:6px;border-radius:11px;background:v
 .accountHub h2 {display:flex;align-items:center;gap:10px}
 .accountHub .card {padding:clamp(18px,3vw,28px)}
 .accountNav {display:flex;align-items:center;gap:6px;background:var(--accent-soft);width:fit-content;max-width:100%;padding:5px;border-radius:16px;margin-bottom:26px}
-.accountNav button {cursor:pointer;border:0;background:none;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:850;color:var(--accent)}
+.accountNav a {cursor:pointer;border:0;background:none;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:850;color:var(--accent)}
 .accountNav [aria-current] {background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .accountHub .eventLink {flex:1 1 150px;min-width:0;overflow-wrap:anywhere;text-decoration:none}
 .accountHub .eventLink small {display:block;color:var(--ink-2);font-weight:600}
@@ -258,7 +258,7 @@ h2>.planIcon {width:32px;height:32px;padding:6px;border-radius:11px;background:v
 @media(max-width:640px){
  .eventChoices>div,.guestFields {grid-template-columns:1fr}
  .accountNav {gap:2px;justify-content:space-between;width:100%}
- .accountNav button {padding:7px 6px;font-size:.83rem}
+ .accountNav a {padding:7px 6px;font-size:.83rem}
  .accountHub .spread {flex-wrap:wrap}
 }
 
@@ -303,8 +303,8 @@ h2:has(>.planIcon) {gap:10px}
 .modebar .tabs {flex-wrap:nowrap}
 .modebar .tabs a {min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
 .eventTools .planJumps {display:flex;background:var(--card);gap:4px;padding:4px;border-radius:16px;border:1px solid var(--line)}
-.eventTools .planJumps button {border:0;border-radius:12px}
-.eventTools .planJumps button:focus-visible {background:var(--accent-soft)}
+.eventTools .planJumps a {border:0;border-radius:12px}
+.eventTools .planJumps a:focus-visible {background:var(--accent-soft)}
 .eventTools .plan-actions>.btn {font-size:.875rem}
 .card[aria-labelledby="join-h"] .field input {background:var(--card)}
 .card[aria-labelledby="join-h"] form button {min-height:46px}
@@ -378,7 +378,7 @@ h2:has(>.planIcon) {gap:10px}
  .newEvent form h2:first-child {font-size:1.34rem}
  .newEvent .field>input[type=date] {padding:8px 4px;max-width:100%;min-width:0;display:block}
  .eventTools .plan-actions>.btn {flex:1 1 auto}
- .eventTools .planJumps button {min-height:50px}
+ .eventTools .planJumps a {min-height:50px}
  .accountLink {padding:10px}
  .analytics .tiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .analytics .tile {min-width:0;padding:13px!important}
@@ -479,22 +479,102 @@ h2:has(>.planIcon) {gap:10px}
 .answerCounts .n {color:var(--ok);font-size:.94rem;font-weight:850}
 .cal-first .mf,.cal-first .bestcards>.card {content-visibility:auto;contain-intrinsic-width:250px}
 .icon-btn[aria-pressed=true] {background:var(--accent-soft);outline:2px solid var(--accent)}
-.cal-grid .cellwrap {container-type:inline-size}
+/* A calendar week collapses only if it contains no upcoming event day. */
+.cal-grid .cellwrap {container-type:inline-size;min-width:0}
+.cal-grid .dayNumber {
+  position:absolute;top:4px;left:7px;font-weight:900;font-size:14px;
+  line-height:1.45;color:var(--ink);pointer-events:none;
+}
+.cal-grid .off .dayNumber {color:var(--muted);font-weight:600}
+.cal-grid .cell[aria-current=date] .dayNumber {color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.cal-grid .elapsed {filter:grayscale(1)}
+.cal-grid .elapsed .cell,.cal-grid .compactWeek .cell {
+  background:color-mix(in srgb,var(--ink) 6%,var(--card));
+  border-color:var(--line);color:var(--muted);opacity:1;
+}
+.cal-grid .elapsed .dayNumber,.cal-grid .compactWeek .dayNumber {color:var(--muted)}
+.cal-grid .elapsed .stickers {opacity:.68}
+.cal-grid .compactWeek .cell {
+  min-height:28px!important;height:28px;padding:0!important;border-radius:8px;
+  justify-content:center;align-items:center;line-height:1;
+}
+.cal-grid .compactWeek .dayNumber {position:static;font-size:13px;line-height:1}
+.cal-grid .compactWeek .off {background:transparent;border-color:transparent}
+.cal-grid .compactWeek .off .dayNumber {font-weight:600}
+.cal-grid .compactWeek .cell:not(.off):hover {background:var(--line)}
+.heat-grid .cell {min-height:52px;padding:4px!important}
+.heat-grid .cell .small {position:relative}
+.stickerCalendar .cell {
+  min-height:96px!important;scroll-margin-block:142px 20px;
+  touch-action:manipulation;
+}
+.stickerCalendar .cell[aria-pressed=true] {
+  background:var(--tint);border-color:var(--link);box-shadow:inset 0 0 0 2px var(--link)
+}
+.selectedTick {
+  position:absolute;right:5px;top:5px;display:grid;place-items:center;
+  color:white;background:var(--btn);border-radius:50%;width:19px;height:19px;font-size:13px;font-weight:900;
+}
 .cal-grid .cellwrap .stickers {
-  position:absolute;inset:auto 0 4px;justify-content:center;align-items:center;
+  --slot:min(36px, (100cqw - 5px) / var(--cols));
+  position:absolute;inset:auto 2px 6px;display:flex;flex-wrap:wrap;
+  justify-content:center;align-items:center;row-gap:3px;min-height:0;
   margin:0;padding:0;pointer-events:none;
 }
 .cal-grid .stickers button {pointer-events:auto;border:none;padding:0;cursor:pointer}
-.cal-grid .dayGuest {position:relative;display:grid;place-items:center;background:transparent;border-radius:50%}
-.cal-grid .dayGuest + .dayGuest {margin-left:-10px}
-.cal-grid .dayGuest:is(:hover,:focus-visible) {z-index:3;outline:2px solid var(--accent);outline-offset:1px}
-.cal-grid .cellwrap .stickers .sticker {--s:clamp(24px,46cqw,32px);font-size:calc(.4 * var(--s));margin:0}
+.cal-grid .dayGuest {
+  position:relative;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);
+  width:var(--slot);height:30px;flex:none;background:transparent;border-radius:50%;
+}
+.cal-grid button.dayGuest:is(:hover,:focus-visible) {z-index:3;outline:2px solid var(--accent);outline-offset:1px}
+.cal-grid .cellwrap .stickers .sticker {
+  --s:clamp(23px,calc(var(--slot) + 1px),30px);
+  font-size:calc(.4 * var(--s));margin:0;pointer-events:none
+}
 .cal-grid .cellwrap .stickers .sticker.emoji {font-size:calc(.6 * var(--s))}
-.cal-grid .cellwrap .stickers .chip {position:absolute;bottom:-3px;right:1px;margin:0;background:var(--btn);color:white;z-index:1;border-radius:10px;font-weight:800}
-@container (max-width:75px) {
-  .cal-grid .cell {padding-inline:1px;min-height:72px}
-  .cal-grid .cellwrap .stickers .sticker {--s:clamp(24px,46cqw,29px)}
-  .cal-grid .cellwrap .stickers .chip {min-width:15px;height:14px;font-size:.62rem;right:-1px}
+.cal-grid .cellwrap .stickers .chip {
+  position:static;flex:none;width:var(--slot);min-width:0;height:24px;margin:0;padding:0;
+  background:var(--btn);color:white;border-radius:10px;font-size:11px;letter-spacing:-.04em;font-weight:900
+}
+.cal-grid .cellwrap .stickers .chip.wideCount {font-size:9px}
+.cal-grid .dayGuest:only-child .sticker {--s:min(34px,calc(100cqw - 7px))}
+.selectionBar {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:12px;
+  margin-bottom:10px;color:var(--ink);
+}
+.selectionBar.selecting {
+  background:var(--card);position:sticky;top:0;z-index:5;
+  box-shadow:0 3px 0 #3320540b;border-bottom:1px solid var(--line);padding:5px 0;
+}
+.selectionBar .multiTools {flex:1}
+.selectionBar .small {flex:0 1 auto;text-align:right}
+@media(max-width:480px) {
+  .selectionBar:not(.selecting) {flex-wrap:nowrap}
+  .selectionBar .small {font-size:12px;max-width:55%}
+}
+.pickAnswer + p {padding-top:8px}
+.pickAnswer {display:grid;gap:10px;padding-top:4px}
+.selectedDates {display:flex;flex-wrap:wrap;gap:6px;margin:16px 0;max-height:30dvh;overflow-y:auto}
+.selectedDates span {background:var(--tint);color:var(--link);border-radius:9px;padding:6px 9px;font-size:14px;font-weight:800}
+@media(min-width:900px) {.selectionBar.selecting {top:65px}}
+@container(max-width:60px) {
+  .stickerCalendar .cell {min-height:86px!important}
+  .cal-grid .dayGuest {height:25px}
+  .cal-grid .cellwrap .stickers .sticker {--s:23px}
+  .cal-grid .dayGuest:only-child .sticker {--s:min(28px,calc(100cqw - 7px))}
+  .cal-grid .dayNumber {font-size:13px;left:4px}
+  .cal-grid .cellwrap .fold {width:14px;height:14px}
+  .selectedTick {right:2px;width:13px;height:13px;top:6px;font-size:10px}
+}
+@container(min-width:39px) and (max-width:48px) {
+  .cal-grid .cellwrap .stickers .sticker {--s:clamp(20px,calc(var(--slot) + 2px),24px)}
+  .cal-grid .cellwrap .stickers .chip {font-size:10px;letter-spacing:-.06em}
+  .cal-grid .cellwrap .stickers .chip.wideCount {font-size:8px}
+  .cal-grid .cellwrap .stickers .sticker.maybe::after {width:9px;height:9px;font-size:8px;right:-1px}
+}
+@container(max-width:36px) {
+  .selectedTick {right:1px;top:2px;width:10px;height:10px;font-size:8px}
+  .cal-grid .cellwrap .fold {height:10px;width:10px}
 }
 
 /* A46: one area for each way of getting there */
@@ -524,9 +604,30 @@ h2:has(>.planIcon) {gap:10px}
 
 .calendarPeople {container:calendar / inline-size}
 .calendarContent {min-width:0}
-.peopleKey {min-width:0;margin-bottom:14px}
+.peopleKey {position:relative;min-width:0;margin-bottom:14px}
 .peopleKey h3 {display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:1rem;letter-spacing:-.025em}
 .peopleKey h3 span {color:var(--accent);background:var(--accent-soft);border-radius:14px;padding:2px 8px;font-size:.8rem}
+.guestGroup h4 {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem;margin:6px 4px 0;font-weight:850}
+.guestGroup h4 span {font-variant-numeric:tabular-nums;margin-left:auto}
+.guestGroup+.guestGroup {border-top:1px solid var(--line)}
+.guestPuck {position:relative;display:inline-flex;flex:none}
+.rideMark {
+  position:absolute;bottom:-3px;left:-11px;display:grid;place-items:center;
+  width:23px;height:23px;border-radius:50%;box-shadow:0 0 0 2px var(--card);
+  color:var(--link);background:var(--tint);
+}
+.rideMark .planIcon {width:16px;height:16px;color:inherit;stroke-width:2.2}
+.rideMark.offering {background:#bdf3db;color:#125839}
+.rideMark.waiting {background:#ffe198;color:#734000}
+.rideMark.full {background:var(--line);color:var(--muted)}
+.rideTip {
+  z-index:8;position:absolute;transform:translate(-50%,-100%);pointer-events:none;
+  width:max-content;max-width:142px;overflow-wrap:anywhere;
+  border-radius:10px;background:var(--ink);color:var(--card);font-size:12px;
+  line-height:1.35;font-weight:850;text-align:center;padding:6px 9px;box-shadow:var(--lift)
+}
+.invitee {display:grid;gap:2px;align-content:center;padding:6px 12px;min-width:90px;max-width:132px;flex:none;font-size:.86rem;font-weight:800;overflow-wrap:anywhere}
+.invitee small {color:var(--muted)}
 .peopleRows {display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:4px}
 .peopleRows button {
   flex:none;display:flex;align-items:center;gap:6px;flex-direction:column;
@@ -539,9 +640,13 @@ h2:has(>.planIcon) {gap:10px}
   .calendarSplit:has(.peopleKey) {display:grid;grid-template-columns:clamp(158px,20%,200px) minmax(0,1fr);gap:20px}
   .peopleKey {align-self:start;position:sticky;top:86px;padding:12px 6px;background:var(--paper);border:1px solid var(--line);border-radius:18px}
   .peopleKey h3 {margin:0 6px 5px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-  .peopleRows {flex-direction:column;gap:2px;max-height:min(500px,65dvh);overflow:auto}
+  .guestGroups {max-height:min(560px,70dvh);overflow:auto;scrollbar-width:thin}
+  .guestGroup h4 {margin:8px 5px 3px}
+  .peopleRows {flex-direction:column;gap:2px;overflow:visible;padding:2px}
+  .peopleRows button {padding-left:14px}
+  .invitee {max-width:none}
   .peopleRows button {width:100%;max-width:none;flex-direction:row;text-align:left;gap:9px;min-height:48px;font-size:.9rem}
-  .peopleRows button > span:last-child {white-space:normal;overflow-wrap:anywhere}
+  .peopleRows button > span:last-child {min-width:0;white-space:normal;overflow-wrap:anywhere}
   .peopleRows button:is(:focus-visible,:hover) {background:var(--card)}
 }
 .guestSummary {display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--accent-soft);color:var(--accent)}
@@ -583,3 +688,56 @@ h2:has(>.planIcon) {gap:10px}
 @media(max-width:480px) {
   .rangeTools .weekendShortcut {flex-basis:100%}
 }
+
+/* Keep the calendar wide. Only the extra desktop margin becomes a contents column. */
+.eventContents {display:none}
+.eventPage :is(#overview,.cal-month) {scroll-margin-top:84px}
+@media(min-width:1380px) {
+  .wrap.eventPage {display:grid;align-items:start;gap:18px;max-width:1380px;grid-template-columns:182px minmax(0,1fr)}
+  .wrap.eventPage.rails {max-width:1640px;grid-template-columns:182px minmax(0,1fr) 310px}
+  .eventPage .rail-main {min-width:0}
+  .eventTools .planJumps,.eventTools:not(:has(.plan-actions>*)) {display:none}
+  .eventContents {
+    position:sticky;top:82px;display:grid;gap:4px;padding:12px 8px;
+    max-height:calc(100dvh - 96px);overflow:auto;scrollbar-width:thin;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift)
+  }
+  .eventContents strong {margin:3px 11px 8px;font-size:.88rem}
+  .eventContents a {
+    display:flex;align-items:flex-start;gap:9px;padding:11px;cursor:pointer;
+    font-size:.92rem;font-weight:850;text-align:left;border:none;background:none;color:var(--ink);
+    border-radius:12px;line-height:1.4;outline-offset:-2px
+  }
+  .eventContents a:is(:hover,:focus-visible) {background:var(--paper)}
+  .eventContents a[aria-current] {background:var(--tint);color:var(--link)}
+  .eventContents small {display:block;margin-top:3px;color:var(--muted);font-weight:700}
+  .monthLinks {display:grid;margin:0 0 4px 20px;border-left:2px solid var(--line);padding-left:6px}
+  .monthLinks a {padding:6px 11px;font-size:.84rem}
+}
+
+.timeSuggestions {border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:15px}
+.timeSuggestions .spread {gap:8px;flex-wrap:wrap}
+.suggestionList {max-height:265px;overflow:auto;scrollbar-width:thin;margin-top:6px}
+.suggestionList>.spread {padding:11px 2px}
+.suggestionList>.spread+.spread {border-top:1px solid var(--line)}
+.proposalForm {margin-top:12px}
+.proposalForm .field input {max-width:100%;min-width:0}
+.proposalForm [role=alert] {color:var(--danger)}
+.approvedStart {color:var(--ok);padding:10px;background:var(--ok-soft);border-radius:12px}
+.cal-grid .cell.proposeDay {
+  border:1px dashed var(--line-2);color:var(--link);background:transparent;
+  align-items:center;justify-content:center;flex-direction:row;gap:3px
+}
+.cal-grid .proposeDay .dayNumber {color:var(--muted)}
+.proposalPlus {font-weight:900;font-size:18px}
+.compactWeek .proposalPlus {font-size:14px}
+.cal-grid .cell.proposeDay:is(:hover,:focus-visible) {background:var(--tint);border-color:var(--link)}
+
+.planJumps a,.eventContents a,.accountNav a {text-decoration:none}
+.planJumps a {justify-content:center}
+.loginCard p:not(.error) {margin:10px 0 0;color:var(--muted)}
+.loginCard .passkeyLine {background:#ffca402b;border-radius:3px;display:block;width:fit-content;margin-top:6px}
+.loginCard .btn {margin-top:20px}
+.loginCard .btn + p.small {margin-top:16px;text-align:center}
+.loginCard a {font-weight:850;color:var(--link);text-underline-offset:3px}
+.loginCard h2 {margin-bottom:0}

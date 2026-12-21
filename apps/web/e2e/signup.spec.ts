@@ -33,10 +33,13 @@ test("A41: sign up with a name and avatar, make an event, tap days, and they're 
   await page.getByRole("button", { name: "Make the plan" }).click();
   await page.goto((await page.getByRole("link", { name: "Open event" }).getAttribute("href"))!);
   if (OUT) await page.screenshot({ path: `${OUT}/signup-organiser.png` });
-  // Two quick taps before being on the event: both are kept.
+  // Joining with two selected dates saves both replies.
+  await page.getByLabel("Multi-select").check();
   const day = (d: string) => page.locator("#dates").getByRole("button", { name: new RegExp(d) }).first();
   await day("11 May").click();
   await day("12 May").click();
+  await page.getByRole("button",{name:"Set availability (2)"}).click();
+  await page.getByRole("group",{name:"Your answer"}).getByRole("button",{name:"Free",exact:true}).click();
   await expect(page.getByText("2 of 5 answered")).toBeVisible();
   await expect(page.locator("#join")).toHaveCount(0);
   const slug = page.url().split("/").pop();
@@ -69,7 +72,7 @@ test("A41: an older account is asked its name once, and a guest is told to add t
   await expect(page.getByRole("heading", { name: "Event history" })).toBeVisible();
   await expect(ask).toHaveCount(0);
   for (const name of ["Settings", "Manage account"]) {
-    await page.getByRole("navigation", { name: "Account" }).getByRole("button", { name }).click();
+    await page.getByRole("navigation", { name: "Account" }).getByRole("link", { name }).click();
     await readable(page, ".accountHub .card");
   }
 
@@ -77,7 +80,7 @@ test("A41: an older account is asked its name once, and a guest is told to add t
   const plan = await makePlan({ start: "2027-05-10", end: "2027-05-14" });
   await page.goto(`${BASE}/p/${plan.slug}`);
   await page.locator("#dates").getByRole("button", { name: /11 May/ }).first().click();
-  await expect(page.getByText("Add your name first, then tap your days")).toBeVisible();
+  await page.getByRole("button",{name:"Add your name to respond"}).click();
   await expect(page.locator("#join input")).toBeFocused();
 });
 
@@ -93,11 +96,12 @@ test("A41: an older account with no name can still answer its own event", async 
   await page.goto(`${BASE}/p/${slug}`);
   const day = page.locator("#dates").getByRole("button", { name: /11 May/ }).first();
   await day.click();
-  await expect(page.getByText("Add your name first, then tap your days")).toBeVisible();
+  await page.getByRole("button",{name:"Add your name to respond"}).click();
   await page.locator("#join input").fill("Morgan");
   await page.getByRole("button", { name: "I'm keen!" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await day.click();
+  await page.getByRole("group",{name:"Your answer"}).getByRole("button",{name:"Free",exact:true}).click();
   await expect.poll(async () => (await (await page.request.get(`${BASE}/api/v1/plans/${slug}`)).json()).data.responses.length).toBe(1);
   expect((await (await page.request.get(`${BASE}/api/v1/account`)).json()).data.account).toMatchObject({ display_name: "Morgan", needs_name: false });
 });

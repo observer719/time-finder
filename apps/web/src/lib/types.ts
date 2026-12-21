@@ -52,11 +52,12 @@ export interface PlanView {
     slug: string; title: string; note: string | null; location_name: string | null; location_address: string | null;
     location_point: { lat: number; lon: number } | null; location_pinned: boolean; tz: string; today: string; dates: string[];
     w_free: number; w_maybe: number; min_people: number; show_results: boolean;
-    features: Record<"transport" | "bring_list" | "board" | "map" | "calendar", boolean>; close_on: string | null; closed: boolean;
+    features: Record<"transport" | "bring_list" | "board" | "map" | "calendar" | "proposals", boolean>; close_on: string | null; closed: boolean;
     chosen_date: string | null; chosen_end: string | null; length_days: number; start_on: number | null; lock_joins: boolean; lock_edits: boolean; has_password: boolean; preview: string; preview_url: string | null; feed_key: string | null; removed_people: number; guests_waiting: string[]; updated_at: string;
   };
   participants: Person[];
   responses: Resp[];
+  proposals: { id: string; date: string; time: string; participant_id: string | null; accepted: boolean }[];
   overview: Day[]; runs: Day[] | null;
   days: Day[];
   notes: Note[];

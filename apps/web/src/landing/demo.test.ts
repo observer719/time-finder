@@ -11,7 +11,10 @@ describe("A39: the homepage's moving calendar", () => {
         expect(new Date(date).getUTCDay()).toBe(index % 2 ? 0 : 6);
         if (index) expect(Date.parse(date) - Date.parse(entries[index-1].date)).toBe((index % 2 ? 1 : 6) * 86400000);
       });
-      expect(entries.some(entry => entry.date === best)).toBe(true);
+      const winner = entries.find(entry => entry.date === best)!;
+      expect(winner.maybe).toHaveLength(1);
+      expect(winner.busy).toHaveLength(1);
+      expect(new Set([...winner.free, ...winner.maybe, ...winner.busy]).size).toBe(8);
     }
   });
   it("changes one friend at a time, stays near where it started and keeps the highlight honest", () => {

@@ -85,12 +85,12 @@ export type Sticker = z.infer<typeof Sticker>;
  * transport = carpool + public transport + own way; bring_list = "Can you bring?" and most-wanted;
  * board = sticky notes; map = postcode map and "How far is it?"; calendar = add/sync to calendar.
  */
-export const FEATURES = ["transport", "bring_list", "board", "map", "calendar"] as const;
+export const FEATURES = ["transport", "bring_list", "board", "map", "calendar", "proposals"] as const;
 export type Feature = (typeof FEATURES)[number];
 export const Features = z.object(Object.fromEntries(FEATURES.map((f) => [f, z.boolean().optional()])) as Record<Feature, z.ZodOptional<z.ZodBoolean>>).strict();
 export type Features = Record<Feature, boolean>;
 /** The board is off unless a plan turns it on (A28). Nothing in the app shows it for now. */
-export const DEFAULT_FEATURES: Features = { transport: true, bring_list: true, board: false, map: true, calendar: true };
+export const DEFAULT_FEATURES: Features = { transport: true, bring_list: true, board: false, map: true, calendar: true, proposals: true };
 
 /** The exact spot for a plan's place, set by its organiser (A31). */
 export const Pin = z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) });
@@ -188,6 +188,7 @@ export type PatchParticipant = z.infer<typeof PatchParticipant>;
 
 /** 'HH:MM', 24-hour (A12). */
 export const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Times look like 17:30");
+export const ProposeTime = z.object({ participant_id: Id, date: Day, time: Time }).strict();
 export const ResponseItem = z
   .object({
     date: Day,

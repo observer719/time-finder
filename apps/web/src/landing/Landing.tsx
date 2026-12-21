@@ -1,3 +1,4 @@
+import { FeedbackLink, GitHubLink } from "../components/FeedbackLinks";
 /** The landing page at / (A36). Design and words by Astra (ChatGPT), joined to this app's own sign-up. */
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -5,7 +6,7 @@ import { api, href } from "../lib/api";
 import { forecast, liveStart, liveStep, localDay, type Live } from "./demo";
 import { ArrowRight, CalendarCheck, CalendarPlus, Car, Check, Fingerprint, Menu, Moon, Pause, Play, Plus, ShieldCheck, Sparkles, Sun, Users, X } from "./icons";
 import { expiryMessage } from "../components/AccountExpiry";
-import { Friend } from "./DemoPuck";
+import { GuestPucks, ReplyCounts, ReplyKey, totals } from "./DemoPuck";
 import { Demo } from "./WeekendDemo";
 import { Note } from "./Note";
 import { GroupChat } from "./GroupChat";
@@ -137,17 +138,16 @@ function StickerCalendar({
           <b>{title}</b>
           <span>{month}</span>
         </div>
+        <ReplyKey />
         <div class="miniGrid">
           <b>Saturday</b><b>Sunday</b>
-          {entries.map(({date,free}) => (
-            <div key={date} data-date={date} class={date===best ? "best" : ""}>
+          {entries.map(day => (
+            <div key={day.date} data-date={day.date} class={day.date===best ? "best" : ""}>
               <div class="weekendDate">
-                <strong>{fmt(date, { day:"numeric",month:"short" })}</strong>
-                <small>{free.length} free</small>
+                <strong>{fmt(day.date, { day:"numeric",month:"short" })}</strong>
+                <ReplyCounts counts={totals(day)} />
               </div>
-              <div class={free.length>6 ? "stack crowded" : "stack"}>
-                {free.map(n => <Friend key={n} id={n} pop={changed?.date===date && changed.person===n} />)}
-              </div>
+              <GuestPucks day={day} changed={changed?.date === day.date ? changed.person : undefined} />
             </div>
           ))}
         </div>
@@ -314,10 +314,21 @@ export function Landing() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  const [modal, open] = useState(""), [links, setLinks] = useState<{ href: string; text: string }[]>([]), [signedIn, setSignedIn] = useState(false);
+  const landingView = new URLSearchParams(location.search).get("view");
+  const [modal, open] = useState(landingView === "demo" || landingView === "agent" ? landingView : ""), [links, setLinks] = useState<{ href: string; text: string }[]>([]), [signedIn, setSignedIn] = useState(false);
   const live = useLive(example, modal === "demo");
   const show = (l: typeof links) => { setLinks(l); open("links"); };
   useEffect(() => { api<{ account: unknown }>("GET", "/account").then((r) => setSignedIn(!!r.account), () => {}); }, []);
+  const accountUrl = href(signedIn ? "/account" : "/login");
+  const closeModal = () => {
+    if (landingView === "demo" || landingView === "agent") history.replaceState(null, "", location.pathname);
+    open("");
+  };
+  const openModal = (name: string) => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    e.preventDefault();
+    open(name);
+  };
   const account = signedIn ? "My events" : "Sign in";
   return (
     <>
@@ -330,10 +341,12 @@ export function Landing() {
               <Sparkles />
               Bring your own agent
             </a>
+            <FeedbackLink />
           </nav>
           <div class="actions">
+            <GitHubLink compact />
             <Theme />
-            <a class="accountBtn" href={href("/account")}>{account}</a>
+            <a class="accountBtn" href={accountUrl}>{account}</a>
             <a class="primary" href={href("/account")}>
               <Plus />
               New plan
@@ -376,10 +389,10 @@ export function Landing() {
             <a class="primary" href={href("/account")}>
               Find a Time now <ArrowRight />
             </a>
-            <button class="secondary" onClick={() => open("demo")}>
+            <a class="secondary" href={here("?view=demo")} onClick={openModal("demo")}>
               <Play />
               Try the demo
-            </button>
+            </a>
           </div>
               <div class="passkeyMessage">
                 <Fingerprint />
@@ -407,9 +420,9 @@ export function Landing() {
             still needed into a shopping list. Your assistant only sees the
             plan you choose.
           </p>
-          <button onClick={() => open("agent")}>
+          <a class="connectAgent" href={here("?view=agent")} onClick={openModal("agent")}>
             See how to connect <ArrowRight />
-          </button>
+          </a>
         </div>
         <AgentArt key={example.start} example={example} />
       </section>
@@ -460,20 +473,25 @@ export function Landing() {
     </main>
       <footer class="wrap row">
         <Logo />
-        <a href={href("/account")}>{account}</a>
+        <a href={accountUrl}>{account}</a>
         <a href={here("#privacy")}>Privacy</a>
+        <FeedbackLink />
+        <GitHubLink />
       </footer>
       <p class="wrap credits">
         Free for personal use. Commercial use requires a license. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · Protomaps. Place names: <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>.
       </p>
       {modal && (
-        <Modal key={modal} title={modal === "menu" ? "Menu" : modal === "agent" ? "Bring your own agent" : modal === "links" ? "Notes" : example.title + " demo"} close={() => open("")}>
+        <Modal key={modal} title={modal === "menu" ? "Menu" : modal === "agent" ? "Bring your own agent" : modal === "links" ? "Notes" : example.title + " demo"} close={closeModal}>
           {modal === "menu" ? (
             <nav class="mobileNav" aria-label="Site navigation" onClick={(e) => { if ((e.target as Element).closest("a")) open(""); }}>
-              <a class="primary" href={href("/account")}><Fingerprint /> {account}</a>
+              <a class="primary" href={accountUrl}><Fingerprint /> {account}</a>
+              <a class="mobileNew" href={href("/account")}><Plus />New plan</a>
               <a href={here("#how")}><CalendarPlus /> How it works</a>
               <a href={here("#agents")}><Sparkles /> Bring your own agent</a>
               <a href={here("#privacy")}><ShieldCheck /> Privacy</a>
+              <FeedbackLink />
+              <GitHubLink />
             </nav>
           ) : modal === "agent" ? (
             <>

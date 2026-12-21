@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql, desc } from "drizzle-orm";
 import { linkName, DEFAULT_FEATURES, buildDates, uniqueSortedDays, todayIn, MAX_PLAN_DAYS, type CreatePlan, type Feature, type Features, type PatchPlan, addDays, runStarts } from "@timefinder/shared";
-import { planPictures, plans, planDates, items, participants, responses } from "../db/schema";
+import { planPictures, proposals, plans, planDates, items, participants, responses } from "../db/schema";
 import { newId, newSecret, newSlug, sha256 } from "../lib/crypto";
 import { AppError, conflict, invalid, notFound } from "../lib/errors";
 import type { Services, Actor } from "./context";
@@ -180,6 +180,7 @@ export function removeDate(s: Services, p: PlanRow, date: string, actor: Actor) 
   if (!res.changes) throw notFound("That day isn't in the plan");
   const ids = s.db.select({ id: participants.id }).from(participants).where(eq(participants.planId, p.id)).all().map((r) => r.id);
   if (ids.length) s.db.delete(responses).where(and(inArray(responses.participantId, ids), eq(responses.date, date))).run();
+  s.db.delete(proposals).where(and(eq(proposals.planId, p.id), eq(proposals.date, date), eq(proposals.accepted, true))).run();
   if (p.chosenDate && date >= p.chosenDate && date <= chosenEnd(p)!) s.db.update(plans).set({ chosenDate: null }).where(eq(plans.id, p.id)).run();
   touchPlan(s, p.id);
   audit(s, p.id, actor, "dates.remove");

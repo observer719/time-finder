@@ -9,7 +9,7 @@ test("Guests can move around an event, choose their theme and return from accoun
   await page.goto(url);
   const nav = page.getByRole("navigation", { name: "Event sections" });
   for (const [label, id] of [["Carpool", "ride"], ["Bring list", "list"], ["Dates", "dates"]]) {
-    await nav.getByRole("button", { name: label }).click();
+    await nav.getByRole("link", { name: label }).click();
     await expect(page.locator("#" + id)).toBeFocused();
     await expect(page).toHaveURL(url);
   }

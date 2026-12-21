@@ -142,7 +142,7 @@ function Passkeys({ say }: { say: (t: string) => void }) {
 
 export function CreatePlan({ onCreated }: { onCreated: (c: Created) => void }) {
   const [pin, setPin] = useState<{ lat: number; lon: number } | null>(null);
-  const defaults = { transport: true, bring_list: true, map: true, calendar: true };
+  const defaults = { transport: true, bring_list: true, map: true, calendar: true, proposals: true };
   const [feat, setFeat] = useState<Record<string, boolean>>(defaults);
   const initial = { title: "", note: "", location_name: "", location_address: "", start: todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone), end: "", weekends: false, guests: "", most_wanted: "", show_results: true, close_on: "", min_people: "" };
   const [f, setF] = useState(initial);
@@ -275,6 +275,7 @@ export const FEATURE_LABELS: [string, string][] = [
   ["bring_list", "Group Bring List"],
   ["map", "Map and \"How far is it?\""],
   ["calendar", "Add to calendar"],
+  ["proposals", "Let guests propose dates and times"],
 ];
 export function FeaturePicker({ value, onChange }: { value: Record<string, boolean>; onChange: (k: string, v: boolean) => void }) {
   return (
