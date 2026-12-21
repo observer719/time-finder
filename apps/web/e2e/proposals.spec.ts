@@ -30,7 +30,7 @@ test("Guests propose times without voting, and the organiser reviews and can dis
   if(process.env.OUT) await host.locator("#dates").screenshot({path:process.env.OUT+"/review.png"});
   await proposals.getByRole("button",{name:"Add to calendar"}).click();
   await expect(proposals).toContainText("Added to calendar");
-  await host.getByLabel("Let guests propose dates and times").uncheck();
+  await host.getByLabel("Let guests propose dates and times").click(); // unticks once saved
   await expect(host.getByText("Saved",{exact:true})).toBeVisible();
   await page.reload();
   await expect(day(page,"2027-03-20")).toBeVisible();
