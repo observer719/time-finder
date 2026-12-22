@@ -5,8 +5,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const DOW = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /** Keep Monday alignment. Only weeks that include event dates need full-size tiles. */
-export function CalendarGrid({ dates, today, renderDay, propose, canPropose }: {
-  dates: string[]; today: string;
+export function CalendarGrid({ list, dates, today, renderDay, propose, canPropose }: {
+  list?: boolean; dates: string[]; today: string;
   propose?: (date:string)=>void; canPropose?:(date:string)=>boolean;
   renderDay: (date: string, compact: boolean) => ComponentChildren;
 }) {
@@ -24,7 +24,11 @@ export function CalendarGrid({ dates, today, renderDay, propose, canPropose }: {
     });
     return <section id={month} tabIndex={-1} class="cal-month" key={month} aria-label={title}>
       <h3 class="cal-title">{title}</h3>
-      <div class="cal-grid">
+      {list ? <div class="dateOptionsList">
+        {days.filter(date => inPlan.has(date)).map(date =>
+          <div key={date} class={date < today ? "pastOption" : ""}>{renderDay(date, false)}</div>
+        )}
+      </div> : <div class="cal-grid">
         {DOW.map(day => <div class="cal-dow" aria-hidden="true" title={day} key={day}>{day[0]}</div>)}
         {days.map((date, i) => {
           const compact = !activeWeeks.has(Math.floor((i + lead) / 7));
@@ -39,7 +43,7 @@ export function CalendarGrid({ dates, today, renderDay, propose, canPropose }: {
               <div class="cell off" aria-label={formatDay(date) + ", outside this event"}><span class="dayNumber">{i + 1}</span></div>}
           </div>;
         })}
-      </div>
+      </div>}
     </section>;
   })}</>;
 }

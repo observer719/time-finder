@@ -9,6 +9,7 @@ import type { Person, State } from "../lib/types";
 const within = (d: string, first: string | null, last?: string | null) => first !== null && d >= first && d <= (last ?? first);
 
 export interface CalendarProps {
+  list: boolean;
   dates: string[];
   today: string;
   chosen: string | null;
@@ -46,13 +47,13 @@ export function StickerCalendar(props: CalendarProps) {
     });
     observer.observe(cell);
     return () => observer.disconnect();
-  }, [props.dates[0]]);
+  }, [props.dates[0], props.list]);
   return <div class="stickerCalendar" ref={grid}>
     {enabled && <div class={multi ? "selectionBar selecting" : "selectionBar"}>
       <MultiSelect selection={selection} onPick={() => choose(true)}/>
-      {!multi && <span class="small muted">Choose a day to set your availability.</span>}
+      {!multi && <span class="small muted">Tap a date to answer.</span>}
     </div>}
-    <CalendarGrid propose={multi ? undefined : props.propose} canPropose={props.canPropose} dates={props.dates} today={props.today} renderDay={(date, compact) =>
+    <CalendarGrid list={props.list} propose={multi ? undefined : props.propose} canPropose={props.canPropose} dates={props.dates} today={props.today} renderDay={(date, compact) =>
       <DayCell date={date} compact={compact} props={props} columns={columns}
         selected={multi ? selected.includes(date) : undefined} toggle={() => selection.toggle(date)} />
     }/>
@@ -90,6 +91,30 @@ function DayCell({date, compact, props, columns, selected, toggle}: {
     past && "past", mine === "free" && "mine-free", selected && "selected", props.justLanded === date && "land"].filter(Boolean).join(" ");
   const label = [formatDay(date), myWord, count, chosen && "Confirmed", past ? "Past date" : selecting ? "Select date" : ""].filter(Boolean).join(". ");
   const details = () => props.onOpenDay(date);
+  if (props.list) {
+    // Guests can see who is free before adding their name. Respect count-only events.
+    const free = !props.activeId && !c && !past && !chosen
+      ? list.filter(([, state]) => state === "free").map(([id]) => props.people.get(id)?.name).filter(Boolean)
+      : [];
+    const names = free.slice(0, 2).join(", ") + (free.length > 2 ? " +" + (free.length - 2) : "");
+    const response = mine === "free" ? "Free" : mine === "maybe" ? "Maybe" : mine === "busy" ? "Busy" : "";
+    const action = selecting ? selected ? "Selected" : "Select" : response || (props.canVote && !past ? "Choose" : "Details");
+    return <button type="button" class="cell dateOption" data-date={date} data-reply={mine}
+      aria-label={"Details for " + label + (names ? ". " + names : "")} aria-current={date === props.today ? "date" : undefined}
+      aria-pressed={selecting ? selected : undefined} aria-haspopup={selecting ? undefined : "dialog"}
+      onClick={selecting ? toggle : details}>
+      <span>
+        <strong>{formatDay(date)}</strong>
+        <small>{chosen ? "Confirmed" : past ? "Past date" : count}{props.noteDays.has(date) && " · Note"}{names && " · " + names}</small>
+      </span>
+      <span class="myAnswer">
+        {selecting ? <span aria-hidden="true">{selected ? "✓" : "+"}</span> :
+          response && <span aria-hidden="true">{mine === "free" ? "✓" : mine === "maybe" ? "?" : "×"}</span>}
+        {action}
+        {!selecting && !response && <span aria-hidden="true">›</span>}
+      </span>
+    </button>;
+  }
   return <>
     <button class={cls} type="button" data-date={date}
       aria-label={"Details for " + label} aria-current={date === props.today ? "date" : undefined}

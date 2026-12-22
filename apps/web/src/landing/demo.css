@@ -41,9 +41,7 @@ dialog:has(.demoLayout) {width:min(94vw,814px); max-height:94dvh}
 .demoDays .puck3 {font-size:14px}
 .demoMain .replyKey {font-size:13px}
 .demoDays .stack,.demoDays .replyCounts {grid-column:1/-1}
-.demoDays .stack {min-height:26px;margin:3px 0}
-.demoDays .stack .badge+.badge {margin-left:-4px}
-.demoDays .stack.crowded .badge+.badge {margin-left:-7px}
+.demoDays .guestPucks {margin:4px 0;row-gap:7px}
 .demoDays .badge i {font-size:11px}
 .demoDays .replyCounts {font-size:14px;gap:1em}
 .demoVote {display:grid;place-items:center;justify-self:end;color:var(--link);background:var(--tint);width:26px;height:26px;border-radius:50%;font-size:20px;font-weight:900;line-height:1}
@@ -85,8 +83,6 @@ dialog:has(.demoLayout) {width:min(94vw,814px); max-height:94dvh}
   .demoPicker {gap:4px}
   .demoDays button {padding:8px}
   .demoDays .badge {height:23px;width:23px}
-  .demoDays .stack .badge+.badge {margin-left:-4px}
-  .demoDays .stack.crowded .badge+.badge {margin-left:-7px}
   .demoDays .replyCounts {font-size:13px;gap:.7em}
   .demoDays b {font-size:14px}
   .demoNav button {font-size:12px}
@@ -118,8 +114,10 @@ dialog:has(.demoLayout) {width:min(94vw,814px); max-height:94dvh}
   .demoResult b {font-size:14px}
 }
 @media(max-width:355px) {
+  .demoDays .guestPucks .badge {width:18px;height:18px;font-size:8px}
+  .demoDays .guestPucks .badge i {font-size:9px;top:-.65em}
+  .demoDays .guestPucks .puck3 {font-size:11px}
   .demoMain .replyKey {font-size:11px;gap:.65em}
-  .demoDays .stack.crowded .badge+.badge {margin-left:-9px}
 }
 
 .demoTools {display:flex;align-items:center;gap:5px;flex-wrap:wrap}

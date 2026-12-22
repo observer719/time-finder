@@ -18,6 +18,7 @@ test("Guests propose times without voting, and the organiser reviews and can dis
   await expect(day(page,"2027-03-13")).toHaveAttribute("aria-label",/haven't said/);
   await cal.getByRole("button",{name:"Withdraw"}).click();
   await expect(cal.getByText(/14:00/)).toHaveCount(0);
+  await cal.getByRole("button",{name:"Month",exact:true}).click();
   await cal.getByRole("button",{name:/Propose a time on Sat 20 Mar/}).click();
   await modal.getByLabel("Start time").fill("11:30");
   await modal.getByRole("button",{name:"Send proposal"}).click();

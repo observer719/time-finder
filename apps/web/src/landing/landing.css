@@ -236,6 +236,7 @@ h1 svg {
   color: #24213c;
 }
 .art:before {
+  pointer-events: none;
   content: "";
   position: absolute;
   inset: -16% -8%;
@@ -1036,23 +1037,52 @@ header .clockMark path.hourHand {
 .replyKey .busy,.replyCounts .busy,.badge i.busy {background:#ffcdda;color:#902140}
 .badge i {position:absolute;top:-.4em;right:-.14em;box-shadow:0 0 0 1px var(--card);z-index:2}
 .badge.maybe {border-style:dashed}
-.crowded .badge i {right:.15em;top:-.5em}
+.guestPucks .badge i {right:.15em;top:-.5em}
 .paper .replyKey {margin-top:1.6cqw;font-size:2.95cqw}
 .weekendDate {display:flex;justify-content:space-between;align-items:center;line-height:1.1}
 .weekendDate strong {font-size:3.4cqw;letter-spacing:-.03em;font-weight:900}
 .weekendDate .replyCounts {font-size:2.85cqw;gap:.38em}
-.miniGrid .stack {margin-top:1.55cqw;min-height:7.1cqw}
-.miniGrid .badge {
-  width:7.1cqw;height:7.1cqw;
-  font-size:2.65cqw;
-  border:.36cqw solid white;
+.guestPucks {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  justify-items:center;
+  row-gap:1.1cqw;
 }
-.miniGrid .badge + .badge {margin-left:-1.1cqw}
-.miniGrid .stack.crowded .badge + .badge {margin-left:-2.5cqw}
-.miniGrid .badge.puck1 {border-radius:32%}
-.miniGrid .badge.puck2 {border-radius:50% 50% 50% 20%}
-.miniGrid .badge.puck3 {font-size:3.7cqw}
-.miniGrid .badge i {font-size:2.55cqw}
+.stack.guestPucks .badge + .badge {margin:0}
+.miniGrid .guestPucks {margin-top:1.55cqw}
+.miniGrid .badge {
+  width:5.7cqw;height:5.7cqw;
+  font-size:2.28cqw;
+  border:.28cqw solid white;
+}
+.miniGrid .badge.puck1,.miniGrid .badge.puck8 {border-radius:32%}
+.miniGrid .badge.puck2,.miniGrid .badge.puck9 {border-radius:50% 50% 50% 20%}
+.miniGrid .badge.puck3 {font-size:3.2cqw}
+.miniGrid .badge i {font-size:2.15cqw;right:-.27em}
+.sampleControls {
+  position:absolute;top:calc(100% + 4cqw);left:2cqw;
+  display:flex;align-items:center;gap:4px;
+  font-size:clamp(12px,3cqw,15px);font-weight:850;color:var(--muted);
+}
+.sampleControls > span,.sampleControls button {display:flex;align-items:center;gap:5px;white-space:nowrap}
+.sampleControls > span {padding-right:2cqw}
+.sampleControls button {
+  padding:0 12px;min-width:40px;min-height:40px;
+  background:var(--card);border:1px solid var(--border);color:var(--link);border-radius:24px;
+}
+.sampleControls button:hover,.sampleControls button:focus-visible {background:var(--tint)}
+.sampleControls svg {width:16px;height:16px}
+.sampleName {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hero .art {margin-bottom:38px}
+@container (max-width:310px) {
+  .sampleControls {left:0;top:calc(100% + 7cqw)}
+  .sampleControls button {padding-inline:8px}
+  .sampleControls > span svg {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .paperTitle b,.miniGrid .guestPucks {animation:sampleAppear .45s ease-out}
+  @keyframes sampleAppear {from {opacity:.35}}
+}
 @media(max-width:800px){.hero .art {width:min(93%,480px)}}
 @media(max-width:360px){.hero .art {width:89%}}
 .postit {

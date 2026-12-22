@@ -89,3 +89,40 @@ test("A39: the sample calendar moves by itself, isn't clickable, and keeps still
     await page.context().close();
   }
 });
+
+test("Each outing rotates with ten guests and stays put during a demo", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.clock.install({time:new Date("2027-03-03T05:00:00Z")});
+  await page.goto(BASE);
+  const title = page.locator(".paperTitle b");
+  const initial = await title.innerText();
+  await page.clock.runFor(13_000);
+  await expect(title).not.toHaveText(initial);
+  await page.getByRole("button",{name:"Pause calendar examples"}).click();
+  const grid = page.locator(".miniGrid");
+  const paused = await grid.innerHTML();
+  await page.clock.runFor(25_000);
+  expect(await grid.innerHTML()).toEqual(paused);
+  const names = new Set<string>();
+  for(let i=0;i<5;i++) {
+    names.add(await title.innerText());
+    expect(await grid.locator(".guestPucks").evaluateAll(stacks => stacks.every(row => {
+      const guests = Array.from(row.querySelectorAll(".badge"),p => p.getAttribute("title")?.split(" · ")[0]);
+      return new Set(guests).size >= 10;
+    }))).toBe(true);
+    await page.getByRole("button",{name:"Next calendar event"}).click();
+  }
+  expect(names.size).toBe(5);
+  await page.getByRole("button",{name:"Play calendar examples"}).click();
+  const active = await title.innerText();
+  const demo = page.getByRole("link",{name:"Try the demo"});
+  const href = await demo.getAttribute("href");
+  await demo.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Flower"}).click();
+  await page.clock.runFor(25_000);
+  await expect(dialog).toContainText(active);
+  await expect(dialog.getByRole("button",{name:"Flower"})).toHaveAttribute("aria-pressed","true");
+  await page.goto(new URL(href!,page.url()).href);
+  await expect(dialog).toContainText(active);
+});

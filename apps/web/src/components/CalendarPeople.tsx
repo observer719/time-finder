@@ -46,10 +46,12 @@ export function CalendarPeople({ view, activeId, mine, renderCalendar }: Props) 
   };
   const hideTip = () => setTip(null);
   const count = guests.length + waiting.length;
+  const calendar = <div class="calendarContent">{renderCalendar(pick)}</div>;
 
   return (
     <div class="calendarPeople">
       <div class="calendarSplit">
+        {mine && calendar}
         {count > 0 && (
           <aside class="peopleKey" aria-label="Calendar guests">
             <h3><PlanIcon name="guests" />Who’s who <span>{count}</span></h3>
@@ -89,7 +91,7 @@ export function CalendarPeople({ view, activeId, mine, renderCalendar }: Props) 
             </span>}
           </aside>
         )}
-        <div class="calendarContent">{renderCalendar(pick)}</div>
+        {!mine && calendar}
       </div>
       {guest && <GuestDetails view={view} person={guest} ride={rides.get(guest.id)?.label} date={picked.date} current={guest.id === activeId ? mine : undefined} close={() => select(null)} />}
     </div>

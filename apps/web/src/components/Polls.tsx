@@ -15,7 +15,7 @@ export function Polls({ polls, slug, people, me, joined, act, organiser = false 
   if (!polls.length && !organiser) return null;
   const url = `/plans/${slug}/polls`;
   return (
-    <section class="card stack" aria-labelledby="polls-h">
+    <section id="polls" tabIndex={-1} class="card stack" aria-labelledby="polls-h">
       <div class="spread"><h2 id="polls-h"><PlanIcon name="chart" />Polls</h2>
         {organiser && editing !== "new" && <button class="btn small" onClick={() => setEditing("new")}>Add poll</button>}
       </div>

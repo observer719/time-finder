@@ -8,13 +8,6 @@ import { AnswerPicker, MultiSelect, useSelection } from "../components/Availabil
 import type { State } from "../lib/types";
 import "./demo.css";
 
-const outings: Record<string, [string, string, string]> = {
-  "Beach day": ["beach", "Beach umbrella", "Sunscreen"],
-  "Park picnic": ["sun", "Picnic blanket", "Fruit salad"],
-  "Weekend BBQ": ["bbq", "Bread rolls", "Veggie skewers"],
-  "Games night": ["games", "Card games", "Popcorn"],
-  "Birthday lunch": ["birthday", "Candles", "Birthday cake"],
-};
 const lifts = [
   { driver: "Alex", id: 1, from: "Central Station", seats: 2 },
   { driver: "Maya", id: 6, from: "Town Hall", seats: 1 },
@@ -43,7 +36,7 @@ export function Demo({ example, live }: { example: ReturnType<typeof forecast>; 
   const [claimed, bring] = useState<string[]>([]);
   const [ride, join] = useState<number | null>(null);
   const [puck, pick] = useState(0);
-  const [art, first, second] = outings[example.title];
+  const { art, supplies } = example;
   const options = ["★", "♥", "✿", "☀"];
   const colours = [5, 2, 1, 4];
   const myPuck = (state?: State) => <Badge state={state} text={options[puck]} colour={colours[puck]} name="You" />;
@@ -109,7 +102,7 @@ export function Demo({ example, live }: { example: ReturnType<typeof forecast>; 
         <h3>What can you bring?</h3>
         <p>Claim an item for the group. Tap it again to put it back.</p>
         <div class="demoItems">
-          {[first, second, "Cold drinks", "Two bags of ice"].map((name,i) => {
+          {[...supplies, "Cold drinks", "Two bags of ice"].map((name,i) => {
             const yours = claimed.includes(name);
             return i === 3 ? <div key={name}><Friend id={3}/><strong>{name}</strong><small>Sam’s got it</small></div>
               : <button key={name} aria-pressed={yours} onClick={() => bring(yours ? claimed.filter(x => x !== name) : [...claimed, name])}>

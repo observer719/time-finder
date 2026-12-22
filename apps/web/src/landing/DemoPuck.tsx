@@ -1,5 +1,5 @@
 import type { State } from "../lib/types";
-import type { Live } from "./demo";
+import { guests, type Live } from "./demo";
 
 export const votes = { free: "Free", maybe: "Tentative", busy: "Can’t make it" };
 const symbols = { free: "✓", maybe: "?", busy: "×" };
@@ -24,8 +24,7 @@ export function ReplyCounts({ counts }: { counts: ReturnType<typeof totals> }) {
 }
 
 export function GuestPucks({ day, changed }: { day: Day; changed?: number }) {
-  const crowded = day.free.length + day.maybe.length + day.busy.length > 6;
-  return <span class={crowded ? "stack crowded" : "stack"} aria-hidden="true">
+  return <span class="stack guestPucks" aria-hidden="true">
     {states.flatMap(state => day[state].map(id => <Friend key={id} id={id} state={state} pop={id === changed} />))}
   </span>;
 }
@@ -39,6 +38,8 @@ const palette = [
   "#ffdc78",
   "#abe58b",
   "#d0d7eb",
+  "#ffabac",
+  "#94e1ed",
 ];
 export function Badge({
   text,
@@ -69,8 +70,7 @@ export function Badge({
   );
 }
 
-const names = ["Chris Green", "Alex Lee", "Priya Roy", "Sam Mills", "Jess King", "Noah Tran", "Maya Patel", "Ben Wong"];
 export function Friend({ id, pop = false, state }: { id: number; pop?: boolean; state?: State }) {
-  const name = names[id];
+  const name = guests[id];
   return <Badge text={id === 3 ? "⚽" : name.split(" ").map(word => word[0]).join("")} name={name} colour={id} state={state} pop={pop} />;
 }

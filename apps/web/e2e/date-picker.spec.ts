@@ -120,3 +120,36 @@ test("A finished event spanning two months has no editable dates", async ({page}
   await expect(details.getByRole("group",{name:"Your answer"})).toHaveCount(0);
   await api.dispose();
 });
+
+test("Guests can switch date views mid-selection, save, reopen and clear a reply", async ({ page }) => {
+  const { slug, api } = await makePlan({ start: "2027-03-06", end: "2027-03-09" });
+  await joinAs(page, slug, "Ari");
+  const cal = page.locator("#dates");
+  const first = day(page, "2027-03-06");
+  const second = day(page, "2027-03-07");
+  await expect(cal.locator(".dateOption")).toHaveCount(4);
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+  await cal.getByRole("checkbox", { name: "Multi-select" }).check();
+  await first.click();
+  await cal.getByRole("button", { name: "Month", exact: true }).click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await second.click();
+  await cal.getByRole("button", { name: "List", exact: true }).click();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await cal.getByRole("button", { name: "Set availability (2)" }).click();
+  const answers = page.getByRole("group", { name: "Your answer" });
+  await answers.getByRole("button", { name: "Maybe", exact: true }).click();
+  await expect(cal.getByText("Sweet, saved!")).toBeVisible();
+  await page.reload();
+  await expect(first).toContainText("Maybe");
+  await expect(second).toContainText("Maybe");
+  await first.click();
+  await answers.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(cal.getByText("Sweet, saved!")).toBeVisible();
+  await expect(first).toContainText("Choose");
+  await expect(second).toContainText("Maybe");
+  await api.dispose();
+});

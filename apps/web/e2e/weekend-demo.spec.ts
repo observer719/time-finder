@@ -21,7 +21,8 @@ for (const width of [320, 390, 1280]) test("The weekend demo is local and resets
   for (const grid of [paper.locator(".miniGrid>div"), days]) {
     expect(await grid.evaluateAll(tiles => tiles.every(tile => {
       const sum = Array.from(tile.querySelectorAll(".replyCounts span")).map(x=>Number(x.lastChild?.textContent));
-      return ["free","maybe","busy"].every((state,i)=>tile.querySelectorAll(".stack .badge."+state).length===sum[i])
+      return tile.querySelectorAll(".guestPucks .badge").length >= 10
+        && ["free","maybe","busy"].every((state,i)=>tile.querySelectorAll(".stack .badge."+state).length===sum[i])
         && tile.scrollWidth <= tile.clientWidth + 1;
     }))).toBe(true);
   }

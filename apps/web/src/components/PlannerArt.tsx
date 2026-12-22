@@ -8,6 +8,7 @@ const paths = {
   search: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM16 16l6 6",
   guests: "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 2a5 5 0 0 1 4 5v2",
   user: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2",
+  info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.5",
   chart: "M3 3v18h18M8 16v-4m5 4V5m5 11V9",
   sparkle: "M10 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v5m-2.5-2.5h5",
   history: "M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2",
@@ -35,48 +36,67 @@ function follow(id: string) {
     jumpTo(id);
   };
 }
-function jumpTo(id: string) {
+export function jumpTo(id: string) {
   const section = document.getElementById(id);
   section?.focus({ preventScroll: true });
-  section?.scrollIntoView({ block: "start" });
+  if (id !== "list" || window.innerWidth < 900) section?.scrollIntoView({ block: "start" });
 }
 
 export function PlanContents({ view, organiser = false }: { view: PlanView; organiser?: boolean }) {
   const [current, setCurrent] = useState("overview");
   useEffect(() => {
     const target = new URLSearchParams(location.search).get("section");
-    if (target && /^(overview|dates|ride|list|settings|\d{4}-\d{2})$/.test(target)) jumpTo(target);
+    if (target && /^(overview|dates|best|polls|ride|list|settings|\d{4}-\d{2})$/.test(target)) jumpTo(target);
   }, []);
   const { features, dates } = view.plan;
   const { seats_free: seats, need_lift: waiting } = view.carpool.summary;
   const months = [...new Set(dates.map(d => d.slice(0,7)))];
-  const sections = ["overview", "dates", ...(months.length > 1 ? months : []), "ride", "settings"].join(",");
+  const hasPolls = !organiser && view.polls.length > 0;
+  const sections = ["overview", "dates", ...(months.length > 1 ? months : []),
+    ...(!organiser ? ["best"] : []), ...(hasPolls ? ["polls"] : []), "ride", "settings", "list"].join(",");
   useEffect(() => {
     const ids = sections.split(",");
     const update = () => {
-      if (window.innerWidth < 1180) return;
+      const wide = window.innerWidth >= 1380;
+      const rail = window.innerWidth >= 900;
+      if (rail && document.activeElement?.closest("#list")) {
+        setCurrent("list");
+        return;
+      }
+      // At the end of a short page the last heading may never reach the top.
+      const end = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
       const active = ids.filter(id => {
+        if (id === "list" && rail) return false;
+        if (!wide && /^\d/.test(id)) return false;
         const element = document.getElementById(id);
-        return element && element.getBoundingClientRect().top <= 120;
+        return element && (end || element.getBoundingClientRect().top <= (rail && !wide ? 154 : 106));
       });
       setCurrent(active.at(-1) ?? "overview");
     };
     update();
     window.addEventListener("scroll", update, {passive:true});
     window.addEventListener("resize", update);
-    return () => { window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
+    document.addEventListener("focusin", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      document.removeEventListener("focusin", update);
+    };
   }, [sections]);
-  const link = (id:string, title:string, icon?:keyof typeof paths, sub?:string) =>
+  const link = (id:string, title:string, icon?:keyof typeof paths, sub?:string, compact?:string) =>
     <a key={id} href={sectionUrl(id)} aria-current={current === id ? "location" : undefined}
       onClick={follow(id)}>
-      {icon && <PlanIcon name={icon}/>}<span>{title}{sub && <small>{sub}</small>}</span>
+      {icon && <PlanIcon name={icon}/>}<span class={compact ? "longLabel" : ""}>{title}{sub && <small>{sub}</small>}</span>
+      {compact && <span class="shortLabel">{compact}</span>}
     </a>;
   return <nav class="eventContents" aria-label="Event sections">
     <strong>On this page</strong>
-    {link("overview", "Overview", "chart")}
-    {link("dates", "Calendar", "dates", dates.length + (dates.length === 1 ? " date" : " dates"))}
+    {link("overview", "Overview", organiser ? "chart" : "info", undefined, "Info")}
+    {link("dates", "Calendar", "dates", dates.length + (dates.length === 1 ? " date" : " dates"), "Dates")}
     {months.length > 1 && <div class="monthLinks">{months.map(m => link(m,
       new Date(m + "-01T12:00:00").toLocaleDateString("en-GB",{month:"short",year:"numeric"})))}</div>}
+    {!organiser && link("best", "Most free", "chart")}
+    {hasPolls && link("polls", "Polls", "note")}
     {features.transport ? link("ride", "Carpool", "ride",
       seats + (seats === 1 ? " seat free" : " seats free") + (waiting ? " · " + waiting + " waiting" : ""))
       : features.map && link("ride", "Map", "pin")}

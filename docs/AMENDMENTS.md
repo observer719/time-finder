@@ -192,3 +192,22 @@ The homepage and sign-up notices now read “Accounts are automatically deleted 
 - The homepage header, mobile menu and footer link to /login for signed-out visitors and My events for signed-in visitors. On phones up to 480px, New plan is in the menu and the main call to action remains visible. Sign-in uses the existing passkey flow. Guests can follow their host’s link without signing in.
 - Account history, settings, account management, the demo, agent help and event sections are native links. Standard clicks retain the in-page experience. Modified clicks, context menus and long presses can open independent tabs. Account sections support browser history and reload.
 - Browser checks cover header widths from 320 to 1280px, signing in with a virtual passkey, reloading settings, browser Back and opening a separate tab by middle-click.
+
+## Astra (Chatgpt) — Rotating ten-guest examples
+
+- The homepage starts on a random outing and rotates every 12 seconds through Beach day, Park picnic, Weekend BBQ, Games night and Birthday lunch. Next switches immediately. Pause stops both event rotation and changes to guests’ replies. Reduced motion starts paused. The tab and any open demo keep their state while hidden.
+- Ten fictional guests each get one reply per date on the four upcoming weekends, displayed in two rows of five. Counts and the agent’s best day follow changes to the replies. Locations, artwork, shopping lists and pickup destinations follow the current outing.
+- Try the demo opens the current outing, including in a new tab. The demo holds its dates and choices while open, even over midnight. The homepage refreshes its dates after the demo closes. Simulation stays in the browser and does not create events or guests on the server.
+- Checked automatic and manual changes, pausing, links, count accuracy and the phone and desktop layouts. No storage or API changes.
+
+## Astra (Chatgpt) — Guest date selection
+
+Guest invitations now lead with availability, followed by the group’s top dates. Polls with up to 14 dates, all today or later in the event time zone, open in List view. Longer polls and events with past dates open in Month. Guests can switch views without losing a multi-selection. Month retains the guest stickers, past weeks and optional proposals on other dates.
+
+Each list row shows the day, availability count and the guest’s own answer. The date picker groups the answer, time window and personal note above the group replies. On phones the guest directory follows the dates. The changes apply to the guest page and the organiser’s shared summary. The homepage, organiser editor and server are unchanged.
+
+## Astra (Chatgpt) — Browse the invitation before replying
+
+A new guest sees the event dates and available people before the reply form. List view previews up to two names and the remaining count. The day sheet shows replies above the prompt to join. Events with hidden results retain counts only. Choosing a suggested name fills the field and leaves the decision to the guest. Closing the personal edit link after joining takes the guest back to Dates.
+
+Guest navigation stays in view as a compact section bar on phones and smaller desktops, with the contents column on wide screens. Most free and any polls now have direct links. Ride, map and bring list links follow the event settings. Subdued secondary controls and guest colours leave the accent for current locations, choices and actions. No changes to server storage or shared link metadata.

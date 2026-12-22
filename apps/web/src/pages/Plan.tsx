@@ -1,7 +1,8 @@
+import "../styles/guest-dates.css";
 import { canStart, ProposalForm, Proposals, ProposedStart } from "../components/Proposals";
 import { CalendarPeople } from "../components/CalendarPeople";
 import { PageLoading } from "../components/Brand";
-import { PlanContents, PlanIcon, PlanNav } from "../components/PlannerArt";
+import { jumpTo, PlanContents, PlanIcon } from "../components/PlannerArt";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { PlanActions } from "../components/PlanActions";
 import { formatDay, formatRange, isWeekend, LIMITS, formatRun } from "@timefinder/shared";
@@ -26,6 +27,7 @@ type SheetKind = null | { t:"proposal"; date:string } | { t: "day"; date: string
 
 export function PlanPage({ slug }: { slug: string }) {
   const pending = useRef(false);
+  const [dateView, setDateView] = useState<"list" | "month" | null>(null);
   const { view, error, reload } = usePlan(slug, () => pending.current);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mine, setMine] = useState<Map<string, State>>(new Map());
@@ -103,10 +105,22 @@ export function PlanPage({ slug }: { slug: string }) {
   const best = view.overview[0]?.date ?? null, bestEnd = view.overview[0]?.end ?? null;
   const dates = plan.dates;
   const upcoming = dates.filter(d => d >= plan.today);
+  const list = dateView ? dateView === "list" : dates.length <= 14 && dates[0] >= plan.today;
   const answered = upcoming.filter(d => mine.has(d)).length;
   const canAnswer = !readOnly && !me?.declined && !joining && (!!me || (!!view.me.name && (!plan.lock_joins || view.admin)));
   const propose = canAnswer && me && plan.features.proposals && !plan.chosen_date
     ? (date:string) => setSheet({t:"proposal",date}) : undefined;
+  const browse = !me && !readOnly && !plan.lock_joins;
+  const goToJoin = () => {
+    document.querySelector<HTMLInputElement>("#join input")?.focus({ preventScroll: true });
+    document.getElementById("join")?.scrollIntoView({block: "center"});
+  };
+  const closeEditLink = () => {
+    setSheet(null);
+    if (ownResponse && !me.declined && upcoming.length) {
+      requestAnimationFrame(() => jumpTo("dates"));
+    }
+  };
   const range = dates.length ? formatRange(dates[0], dates[dates.length - 1]) : "";
   const place = [plan.location_name, plan.location_address].filter(Boolean).join(", ");
 
@@ -196,7 +210,7 @@ export function PlanPage({ slug }: { slug: string }) {
   const onPledge = (it: Item, qty: number) => act(() => api("PUT", `/plans/${slug}/items/${it.id}/pledge`, { qty, participant_id: activeId }), qty ? "Legend! You're bringing it" : "No worries, taken back");
 
   return (
-    <div class={`wrap eventPage ${plan.features.bring_list ? "rails" : ""}`}>
+    <div class={`wrap eventPage guestPlan ${plan.features.bring_list ? "rails" : ""}`}>
       <PlanContents view={view} />
       {/* Centre first, then the rail, so keyboard and screen reader users reach the calendar first (A23). */}
       <main class="rail-main">
@@ -204,7 +218,7 @@ export function PlanPage({ slug }: { slug: string }) {
         <div style="min-width:0;flex:1 1 260px">
           <div class="eventLabel"><span class="weather" aria-hidden="true" />{plan.chosen_date ? "Date confirmed" : "Group event"}</div>
           <h1>{plan.title}</h1>
-          <p class="sub">{plan.chosen_date ? "It's on! See you there" : plan.length_days > 1 ? `It goes for ${plan.length_days} days. Choose every day that works for you.` : "Choose the days that work for you."}</p>
+          <p class="sub">{plan.chosen_date ? "It's on! See you there" : plan.length_days > 1 ? `It goes for ${plan.length_days} days. Choose every day that works for you.` : browse ? "See which days work for the group before you reply." : "Choose the days that work for you."}</p>
           {plan.note && <p class="small" style="white-space:pre-wrap;margin:6px 0 0">{plan.note}</p>}
         </div>
         {me ? (
@@ -263,7 +277,6 @@ export function PlanPage({ slug }: { slug: string }) {
       )}
       <div class="eventTools">
       <PlanActions slug={slug} place={place} pin={plan.location_pinned ? plan.location_point : null} chosen={plan.chosen_date} calendar={plan.features.calendar} feedKey={plan.feed_key} />
-      <PlanNav rides={plan.features.transport || plan.features.map} supplies={plan.features.bring_list} />
       </div>
 
       {plan.chosen_date ? (
@@ -273,7 +286,6 @@ export function PlanPage({ slug }: { slug: string }) {
       ) : null}
       {readOnly && <p class="banner" style="background:var(--line);border-color:var(--line-2)">{plan.closed ? "This plan has closed, so it's read-only now." : "The organiser has locked this plan, so it's read-only for now."}</p>}
 
-      {!me && !readOnly && <JoinCard slug={slug} view={view} onJoined={async (r, declined) => { const v = await reload(); if (v) loadMine(v, r.participant.id); if (declined) say("Thanks for letting them know"); else setSheet({ t: "link", link: r.edit_link, name: r.participant.name }); }} />}
 
       {me?.declined && (
         <div class="banner" role="status" style="background:var(--line);border-color:var(--line-2)">
@@ -282,29 +294,40 @@ export function PlanPage({ slug }: { slug: string }) {
         </div>
       )}
 
-      {/* Most free is a landscape band, then the calendar at full width, then everything else (A18, A22). */}
+      {/* Let guests answer before comparing the group’s top dates. */}
       <div class="stack cal-first">
-        <MostFree days={view.runs ?? view.days} today={plan.today} people={people} onOpen={(d) => setSheet({ t: "day", date: d })} />
         <div class="stack" style="min-width:0">
           <section id="dates" tabIndex={-1} class="card cal-main" aria-label="Calendar">
-            <Proposals view={view} act={act} open={propose && (()=>propose(upcoming.find(d=>canStart(plan,d)) ?? ""))}/>
-            <CalendarPeople view={view} activeId={activeId} mine={mine} renderCalendar={(pickGuest) => <>
-            {me && canAnswer && upcoming.length > 0 && <div class="voteProgress">
-              <progress aria-label="Dates answered" max={upcoming.length} value={answered}/>
-              <span>{answered} of {upcoming.length} {dates.length !== upcoming.length ? "upcoming dates " : ""}answered</span>
+            <div class="dateHeading">
+              <div>
+                <h2>{canAnswer && upcoming.length ? (me && !ownResponse ? "Availability for " + me.name : "Your availability") : "Event dates"}</h2>
+                {me && canAnswer && upcoming.length > 0 && <div class="voteProgress">
+                  <progress aria-label="Dates answered" max={upcoming.length} value={answered}/>
+                  <span>{answered} of {upcoming.length} {dates.length !== upcoming.length ? "upcoming dates " : ""}answered</span>
+                </div>}
+              </div>
+              <div role="group" aria-label="Date view" class="dateViews">
+                <button type="button" aria-pressed={list} onClick={()=>setDateView("list")}>List</button>
+                <button type="button" aria-pressed={!list} onClick={()=>setDateView("month")}>Month</button>
+              </div>
+            </div>
+            {browse && <div class="browseHint">
+              <span>{plan.show_results || view.admin ? "Tap a date to see replies." : "Tap a date to see totals."}</span>
+              <button type="button" onClick={goToJoin}>Add your name <span aria-hidden="true">↓</span></button>
             </div>}
-            <StickerCalendar key={[activeId, plan.today, canAnswer, dates.join(",")].join("|")} onPerson={pickGuest}
+            <CalendarPeople view={view} activeId={activeId} mine={mine} renderCalendar={(pickGuest) => <>
+            <StickerCalendar list={list} key={[activeId, plan.today, canAnswer, dates.join(",")].join("|")} onPerson={pickGuest}
               dates={dates} today={plan.today} chosen={plan.chosen_date} chosenEnd={plan.chosen_end} best={best} bestEnd={bestEnd} people={people} others={others} mine={mine}
               activeId={activeId} canVote={canAnswer} noteDays={noteDays} justLanded={landed}
               counts={plan.show_results || view.admin ? undefined : counts}
               propose={propose} canPropose={d=>canStart(plan,d)} onAnswer={answer} onOpenDay={(d) => setSheet({ t: "day", date: d })}
             />
             <div class="legend">
-              {me ? <>
+              {!list && (me ? <>
                 <span class="row"><Sticker p={me} size="sm" state="free" tilt={false} /> Free</span>
                 <span class="row"><Sticker p={me} size="sm" state="maybe" tilt={false} /> Maybe</span>
                 <span class="row"><Sticker p={me} size="sm" state="busy" tilt={false} /> Busy</span>
-              </> : <span>Stickers show who's free</span>}
+              </> : <span>Stickers show who's free</span>)}
               <span class="saved" aria-live="polite">{saved}</span>
             </div>
             {me && canAnswer && upcoming.length > 0 && (
@@ -314,7 +337,10 @@ export function PlanPage({ slug }: { slug: string }) {
               </div>
             )}
             </>} />
+            <Proposals view={view} act={act} open={propose && (()=>propose(upcoming.find(d=>canStart(plan,d)) ?? ""))}/>
           </section>
+          {!me && !readOnly && <JoinCard slug={slug} view={view} onJoined={async (r, declined) => { const v = await reload(); if (v) loadMine(v, r.participant.id); if (declined) say("Thanks for letting them know"); else setSheet({ t: "link", link: r.edit_link, name: r.participant.name }); }} />}
+          <MostFree days={view.runs ?? view.days} today={plan.today} people={people} onOpen={(d) => setSheet({ t: "day", date: d })} />
           <Polls polls={view.polls} slug={slug} people={people} me={me && !me.declined && !readOnly ? me.id : null} joined={!!me} act={act} />
         </div>
 
@@ -350,7 +376,7 @@ export function PlanPage({ slug }: { slug: string }) {
           canAnswer={canAnswer && sheet.date >= plan.today && dates.includes(sheet.date)}
           onJoin={() => {
             setSheet(null);
-            requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#join input")?.focus());
+            requestAnimationFrame(goToJoin);
           }}
           myWin={times.current.get(sheet.date) ?? null}
           onClose={() => setSheet(null)} onSet={(s, note, win) => answer([sheet.date], s, note, win)}
@@ -369,11 +395,11 @@ export function PlanPage({ slug }: { slug: string }) {
         </Sheet>
       )}
       {sheet?.t === "link" && (
-        <Sheet title="Sweet, you're in!" onClose={() => setSheet(null)}>
+        <Sheet title="Sweet, you're in!" onClose={closeEditLink}>
           <p>{view.me.participant_ids.includes(people.get(activeId ?? "")?.id ?? "") && sheet.name === me?.name ? "Keep this link to edit your days from another phone or computer." : `Send this to ${sheet.name} so they can take over their own days.`}</p>
           <div class="linkbox"><code>{sheet.link}</code><button class="btn small primary" onClick={async () => say((await copyText(sheet.link)) ? "Copied" : "Couldn't copy")}>Copy</button></div>
           <p class="small muted">Anyone with this link can edit this profile, so keep it to yourself.</p>
-          <button class="btn block" onClick={() => setSheet(null)}>Got it</button>
+          <button class="btn block" onClick={closeEditLink}>Got it</button>
         </Sheet>
       )}
       {sheet?.t === "ride" && me && (
@@ -399,9 +425,9 @@ function JoinForm({ slug, onBehalf, onJoined, guests = [], initial = "" }: { ini
   const [err, setErr] = useState<ApiErr | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async (n: string, declined = false) => {
-    if (!n.trim()) return;
+    if (busy || !n.trim()) return;
     setBusy(true);
-    try { onJoined(await api<Joined>("POST", `/plans/${slug}/participants`, { name: n, on_behalf: !!onBehalf, declined }), declined); }
+    try { await onJoined(await api<Joined>("POST", `/plans/${slug}/participants`, { name: n, on_behalf: !!onBehalf, declined }), declined); }
     catch (e) { setErr(e as ApiErr); }
     finally { setBusy(false); }
   };
@@ -409,8 +435,8 @@ function JoinForm({ slug, onBehalf, onJoined, guests = [], initial = "" }: { ini
     <form class="stack" onSubmit={(e) => { e.preventDefault(); submit(name); }}>
       {guests.length > 0 && (
         <div>
-          <div class="small" style="font-weight:800">Tap your name</div>
-          <div class="row" style="margin-top:6px">{guests.map((g) => <button type="button" class="btn small" key={g} onClick={() => submit(g)}>{g}</button>)}</div>
+          <div class="small" style="font-weight:800">Choose your name</div>
+          <div class="row" style="margin-top:6px">{guests.map((g) => <button type="button" class="btn small" key={g} aria-pressed={name === g} onClick={() => { setName(g); setErr(null); }}>{g}</button>)}</div>
         </div>
       )}
       <label class="field">
@@ -434,8 +460,8 @@ function JoinForm({ slug, onBehalf, onJoined, guests = [], initial = "" }: { ini
 function JoinCard({ slug, view, onJoined }: { slug: string; view: PlanView; onJoined: (r: Joined, declined: boolean) => void }) {
   if (view.plan.lock_joins) return <p class="banner" style="background:var(--line);border-color:var(--line-2)">The organiser isn't taking new names on this plan.</p>;
   return (
-    <section id="join" class="card hl" style="margin-top:14px" aria-labelledby="join-h">
-      <h2 id="join-h">Who's keen?</h2>
+    <section id="join" class="card hl" aria-labelledby="join-h">
+      <h2 id="join-h">Ready to reply?</h2>
       <p class="small muted" style="margin:4px 0 10px">{view.me.name ? `You're signed in as ${view.me.name}. Choose your availability to join the event.` : "Add your name, then choose your availability. No account needed."}</p>
       <JoinForm slug={slug} onJoined={onJoined} guests={view.plan.guests_waiting} initial={view.me.name ?? ""} />
     </section>
@@ -496,34 +522,14 @@ function DaySheet(p: {
   const groups: [State, string][] = [["free", "Free"], ["maybe", "Maybe"], ["busy", "Can’t make it"]];
   return (
     <Sheet title={formatDay(p.date, true)} onClose={p.onClose}>
-      <div class="stack">
+      <div class="stack dayResponse">
         {p.view.plan.chosen_date && p.date >= p.view.plan.chosen_date && p.date <= p.view.plan.chosen_end! && <span class="badge ok">{p.view.plan.length_days > 1 ? "One of the final dates!" : "This is the day!"}</span>}
         <ProposedStart view={p.view} date={p.date}/>
         {p.canAnswer ? <div class="pickAnswer">
           <strong>{p.me ? "Your availability" : "Join as " + p.view.me.name}</strong>
           <AnswerPicker value={p.mine} allowClear={!!p.me} onChoose={s => { p.onSet(s, note === p.myNote ? undefined : note); p.onClose(); }}/>
         </div> : p.date < p.view.plan.today ? <p class="small muted">Past date · View only</p>
-          : !p.me && !p.readOnly && !p.view.plan.lock_joins && <button class="btn primary" onClick={p.onJoin}>Add your name to respond</button>}
-        {p.propose && <button class="btn soft" onClick={p.propose}>Propose a different time</button>}
-        {day && <p class="muted" style="margin:0">{day.free} free, {day.maybe} maybe, {day.busy} busy, {day.unknown} not answered</p>}
-        {day?.shared_window !== undefined && <p class="small" style="margin:0">{day.shared_window ? <>Everyone free can do <strong>{winText(day.shared_window.from, day.shared_window.to === "24:00" ? null : day.shared_window.to)}</strong></> : "Free people's times don't overlap"}</p>}
-        {groups.map(([st, label]) => {
-          const list = rs.filter((r) => r.state === st);
-          return list.length ? (
-            <div key={st}>
-              <strong class="small">{label}</strong>
-              <ul class="list">{list.map((r) => { const pp = p.people.get(r.participant_id); return pp ? <li key={r.participant_id}><Sticker p={pp} size="sm" state={st} /> <span>{pp.name}</span>{(r.from || r.to) && <span class="small">{winText(r.from, r.to)}</span>}{r.note && <span class="muted small">“{r.note}”</span>}</li> : null; })}</ul>
-            </div>
-          ) : null;
-        })}
-        {!!day?.people?.unknown.length && <div>
-          <strong class="small">Unanswered</strong>
-          <ul class="list">{day.people.unknown.map(id => {
-            const guest = p.people.get(id);
-            return guest && <li key={id}><Sticker p={guest} size="sm" />{guest.name}</li>;
-          })}</ul>
-        </div>}
-        {notes.map((n) => <StickyNote key={n.id} n={n} people={p.people} canRemove={!p.readOnly && (p.view.admin || (!!n.participant_id && p.editable.has(n.participant_id)))} onRemove={() => p.onRemoveNote(n.id)} />)}
+          : null}
         {p.me && p.canAnswer && (
           <>
             {(p.mine === "free" || p.mine === "maybe") && <WindowPicker win={p.myWin} onSave={(w) => p.onSet(p.mine, undefined, w)} />}
@@ -534,9 +540,32 @@ function DaySheet(p: {
                 <button class="btn small" onClick={() => p.onSet(p.mine ?? "free", note)}>Save</button>
               </div>
             </label>
-            <NoteComposer date={p.date} onAdd={p.onAddNote} />
           </>
         )}
+        {p.propose && <button class="otherTime" onClick={p.propose}>Propose a different time</button>}
+        <div class="dayReplies">
+          {day && <p class="muted" style="margin:0">{day.free} free, {day.maybe} maybe, {day.busy} busy, {day.unknown} not answered</p>}
+          {day?.shared_window !== undefined && <p class="small" style="margin:0">{day.shared_window ? <>Everyone free can do <strong>{winText(day.shared_window.from, day.shared_window.to === "24:00" ? null : day.shared_window.to)}</strong></> : "Free people's times don't overlap"}</p>}
+          {groups.map(([st, label]) => {
+            const list = rs.filter((r) => r.state === st);
+            return list.length ? (
+              <div key={st}>
+                <strong class="small">{label}</strong>
+                <ul class="list">{list.map((r) => { const pp = p.people.get(r.participant_id); return pp ? <li key={r.participant_id}><Sticker p={pp} size="sm" state={st} /> <span>{pp.name}</span>{(r.from || r.to) && <span class="small">{winText(r.from, r.to)}</span>}{r.note && <span class="muted small">“{r.note}”</span>}</li> : null; })}</ul>
+              </div>
+            ) : null;
+          })}
+          {!!day?.people?.unknown.length && <div>
+            <strong class="small">Unanswered</strong>
+            <ul class="list">{day.people.unknown.map(id => {
+              const guest = p.people.get(id);
+              return guest && <li key={id}><Sticker p={guest} size="sm" />{guest.name}</li>;
+            })}</ul>
+          </div>}
+        </div>
+        {!p.me && !p.readOnly && !p.view.plan.lock_joins && <button class="btn primary" onClick={p.onJoin}>Add your name to respond</button>}
+        {notes.map((n) => <StickyNote key={n.id} n={n} people={p.people} canRemove={!p.readOnly && (p.view.admin || (!!n.participant_id && p.editable.has(n.participant_id)))} onRemove={() => p.onRemoveNote(n.id)} />)}
+        {p.me && p.canAnswer && <NoteComposer date={p.date} onAdd={p.onAddNote} />}
       </div>
     </Sheet>
   );

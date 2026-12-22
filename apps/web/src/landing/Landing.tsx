@@ -3,7 +3,7 @@ import { FeedbackLink, GitHubLink } from "../components/FeedbackLinks";
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api, href } from "../lib/api";
-import { forecast, liveStart, liveStep, localDay, type Live } from "./demo";
+import { eventCount, forecast, guests, liveStart, liveStep, localDay, type Live } from "./demo";
 import { ArrowRight, CalendarCheck, CalendarPlus, Car, Check, Fingerprint, Menu, Moon, Pause, Play, Plus, ShieldCheck, Sparkles, Sun, Users, X } from "./icons";
 import { expiryMessage } from "../components/AccountExpiry";
 import { GuestPucks, ReplyCounts, ReplyKey, totals } from "./DemoPuck";
@@ -91,11 +91,11 @@ function Theme() {
 /** Friends change their minds every few seconds. Still for reduced motion, and paused while the tab is hidden. */
 function useLive(example: Example, paused: boolean): Live {
   const [live, set] = useState(() => liveStart(example));
-  const day = useRef(example.start);
+  const previous = useRef(example);
   useEffect(() => {
 
-    if (day.current !== example.start) {
-      day.current = example.start;
+    if (previous.current !== example) {
+      previous.current = example;
       set(liveStart(example));
     }
     const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -111,16 +111,18 @@ function useLive(example: Example, paused: boolean): Live {
     still.addEventListener("change", onStill);
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", plan); still.removeEventListener("change", onStill); };
   }, [example, paused]);
-  return day.current === example.start ? live : liveStart(example);
+  return previous.current === example ? live : liveStart(example);
 }
 /** A picture, not a control: "Try the demo" opens the demo. */
 function StickerCalendar({
   example,
   live,
+  playing, toggle, next,
   show,
 }: {
   example: Example;
   live: Live;
+  playing: boolean; toggle: () => void; next: () => void;
   show: (links: { href: string; text: string }[]) => void;
 }) {
   const { title } = example;
@@ -133,7 +135,7 @@ function StickerCalendar({
   return (
     <div class="art">
       <div class="paperBack" />
-      <div class="paper" aria-hidden="true">
+      <div class="paper" key={title} aria-hidden="true">
         <div class="paperTitle">
           <b>{title}</b>
           <span>{month}</span>
@@ -165,6 +167,13 @@ function StickerCalendar({
       <img class="happy moon" src={moon} alt="" />
       <div class="tape"></div>
       <Note show={show} />
+      <div class="sampleControls" role="group" aria-label="Example events">
+        <span aria-live={playing ? "off" : "polite"}><span class="sampleName">{title} · </span><Users />{guests.length} guests</span>
+        <button onClick={toggle} aria-label={playing ? "Pause calendar examples" : "Play calendar examples"}>
+          {playing ? <Pause /> : <Play />}
+        </button>
+        <button onClick={next} aria-label="Next calendar event">Next <ArrowRight /></button>
+      </div>
     </div>
   );
 }
@@ -175,7 +184,8 @@ const examples = [
 ];
 const slideDuration = 6000;
 
-function AgentArt({ example }: { example: Example }) {
+function AgentArt({ example, live }: { example: Example; live: Live }) {
+  const best = live.entries.find(day => day.date === live.best)!;
   const [topic, select] = useState(0);
   const [playing, setPlaying] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -227,20 +237,20 @@ function AgentArt({ example }: { example: Example }) {
                 </span>
                 <span>
                   <strong>
-                    {fmt(example.best, {
+                    {fmt(live.best, {
                       weekday: "long",
                       day: "numeric",
                       month: "short",
                     })}
                   </strong>
-                  <small>6 free · 1 maybe</small>
+                  <small>{best.free.length} free · {best.maybe.length} tentative</small>
                 </span>
                 <CalendarCheck />
               </>
             ) : topic === 1 ? (
               <div class="rideMap">
-                <span>Sam · 2 seats</span>
-                <span>Priya · 3 seats</span>
+                <span>Alex · 2 seats</span>
+                <span>Maya · 1 seat</span>
                 <div class="road" aria-hidden="true">
                   <svg viewBox="0 0 88 60" fill="none">
                     <path
@@ -259,9 +269,8 @@ function AgentArt({ example }: { example: Example }) {
             ) : (
               <div class="shopping">
                 <strong>Still needed</strong>
-                <span>4 folding chairs</span>
-                <span>1 footy</span>
-                <span>1 BBQ</span>
+                {example.supplies.map(item => <span key={item}>{item}</span>)}
+                <span>Cold drinks</span>
               </div>
             )}
           </div>
@@ -294,14 +303,24 @@ function AgentArt({ example }: { example: Example }) {
   );
 }
 export function Landing() {
-  const [example, setExample] = useState(() => forecast(localDay()));
+  const landingView = new URLSearchParams(location.search).get("view");
+  const [modal, open] = useState(landingView === "demo" || landingView === "agent" ? landingView : ""), [links, setLinks] = useState<{ href: string; text: string }[]>([]), [signedIn, setSignedIn] = useState(false);
+  const [example, setExample] = useState(() => {
+    const event = new URLSearchParams(location.search).get("event");
+    const index = Number(event);
+    return forecast(localDay(), event && Number.isInteger(index) && index >= 0 && index < eventCount
+      ? index : Math.floor(Math.random() * eventCount));
+  });
+  const [playing, play] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const nextEvent = () => setExample(prev => forecast(localDay(), (prev.index + 1) % eventCount));
   useEffect(() => {
+    if (modal === "demo") return;
     let timer: number;
     const refresh = () => {
       clearTimeout(timer);
       const now = new Date();
       const today = localDay(now);
-      setExample(previous => previous.start === today ? previous : forecast(today));
+      setExample(previous => previous.start === today ? previous : forecast(today, previous.index));
       const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
     };
@@ -313,10 +332,26 @@ export function Landing() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
+  }, [modal]);
+  const paused = !playing || !!modal;
+  const live = useLive(example, paused);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => play(!motion.matches);
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
   }, []);
-  const landingView = new URLSearchParams(location.search).get("view");
-  const [modal, open] = useState(landingView === "demo" || landingView === "agent" ? landingView : ""), [links, setLinks] = useState<{ href: string; text: string }[]>([]), [signedIn, setSignedIn] = useState(false);
-  const live = useLive(example, modal === "demo");
+  useEffect(() => {
+    if (paused) return;
+    let timer: number;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (!document.hidden) timer = window.setTimeout(nextEvent, 12_000);
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", schedule); };
+  }, [example, paused]);
   const show = (l: typeof links) => { setLinks(l); open("links"); };
   useEffect(() => { api<{ account: unknown }>("GET", "/account").then((r) => setSignedIn(!!r.account), () => {}); }, []);
   const accountUrl = href(signedIn ? "/account" : "/login");
@@ -389,7 +424,7 @@ export function Landing() {
             <a class="primary" href={href("/account")}>
               Find a Time now <ArrowRight />
             </a>
-            <a class="secondary" href={here("?view=demo")} onClick={openModal("demo")}>
+            <a class="secondary" href={here("?view=demo&event=" + example.index)} onClick={openModal("demo")}>
               <Play />
               Try the demo
             </a>
@@ -408,7 +443,7 @@ export function Landing() {
             <a href={here("#privacy")}>Privacy</a>
           </small>
         </div>
-        <StickerCalendar live={live} example={example} show={show} />
+        <StickerCalendar live={live} example={example} playing={playing} toggle={() => play(!playing)} next={nextEvent} show={show} />
       </section>
       <GroupChat start={example.start} />
       <section class="wrap agent" id="agents">
@@ -424,7 +459,7 @@ export function Landing() {
             See how to connect <ArrowRight />
           </a>
         </div>
-        <AgentArt key={example.start} example={example} />
+        <AgentArt key={example.start} example={example} live={live} />
       </section>
       <section class="wrap how" id="how">
         <h2>How it works</h2>
