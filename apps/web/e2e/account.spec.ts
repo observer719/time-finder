@@ -34,7 +34,7 @@ test("A11: passkey only, feature selection, history and organiser deletions", as
   await expect(page.getByText("2 dates to vote on")).toBeVisible();
   await page.getByLabel("Weekends only").uncheck();
   await shot("mvp-create");
-  await page.getByText("Message, guests and supplies").click();
+  await page.getByText("Event note, guests and supplies").click();
   await expect(page.getByLabel(/Most wanted/)).toBeVisible();
   await page.getByLabel("Group Bring List").uncheck();
   await expect(page.getByLabel(/Most wanted/)).toHaveCount(0);

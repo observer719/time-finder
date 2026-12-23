@@ -48,6 +48,8 @@ export function Crowd({ day, people }: { day: Day; people: Map<string, Person> }
 
 /** Names for the tile's label, so screen readers get what the crowd shows. */
 export function crowdLabel(day: Day, people: Map<string, Person>) {
+  // The tile already announces counts. Keep long rosters in its details dialog.
+  if (day.free + day.maybe > MAX) return "";
   const names = (ids: string[] = []) => ids.map((id) => people.get(id)?.name).filter(Boolean).join(", ");
   const free = names(day.people?.free), maybe = names(day.people?.maybe);
   return `${free ? `. Free: ${free}` : ""}${maybe ? `. Maybe: ${maybe}` : ""}`;

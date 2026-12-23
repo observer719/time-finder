@@ -111,8 +111,8 @@ test("CL-11: three friends answer, organiser picks the top day, friends see the 
   const friend = await (await browser.newContext()).newPage();
   await friend.goto(`${BASE}/p/${slug}`);
   await expect(friend.getByText("It's Sat 16 Jan 2027")).toBeVisible();
-  await friend.getByRole("button", { name: "Add to calendar" }).click();
-  await expect(friend.getByRole("link", { name: "Add to my calendar" })).toBeVisible();
+  await friend.getByRole("button", { name: "Subscribe", exact:true }).click();
+  await expect(friend.getByRole("link", { name: "Download a one-time .ics file" })).toBeVisible();
 });
 
 test("Is this you? prompt on a taken name", async ({ page }) => {
@@ -162,4 +162,23 @@ test("The response card keeps guest actions separate from the active sticker", a
   page.once("dialog", (dialog) => dialog.dismiss());
   await card.getByRole("button", { name: "Can't make it" }).click();
   await expect(card.getByRole("button", { name: "Customise" })).toBeVisible();
+});
+
+test("Guests can subscribe to the existing event feed before replying", async ({ page }) => {
+  const { slug, api } = await makePlan();
+  await page.goto(BASE + "/p/" + slug);
+  await page.getByRole("button", { name: "Subscribe", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Subscribe to this event" });
+  const feed = BASE + "/api/v1/plans/" + slug + "/calendar.ics";
+  const webcal = feed.replace("http:", "webcal:");
+  await expect(panel.getByText("Apple Calendar or Outlook")).toHaveAttribute("href", webcal);
+  await expect(panel.getByText("Google Calendar")).toHaveAttribute("href", "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(webcal));
+  await expect(panel.getByRole("button", { name: "Copy iCal subscription link" })).toBeVisible();
+  await expect(panel.getByText("Download a one-time .ics file")).toHaveCount(0);
+  const response = await page.request.get(feed);
+  expect(response.ok()).toBe(true);
+  const data = await response.text();
+  expect(data).toContain("BEGIN:VCALENDAR");
+  expect(data).not.toContain("BEGIN:VEVENT");
+  await api.dispose();
 });

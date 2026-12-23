@@ -14,7 +14,7 @@ export function HeatMap({ days, today, total, chosen, chosenEnd, onPick, min = 0
         aria-label={`${formatDay(d)}: ${day.free} free, ${day.maybe} maybe, ${day.busy} busy, ${day.unknown} not answered${met ? ", meets the minimum" : ""}`}>
         {!compact && <span class="heat" style={{background:"var(--heat)", opacity:0.06 + (total ? day.score / total : 0) * 0.5}} />}
         <span class="small">{Number(d.slice(8))}{met && !compact ? " •" : ""}</span>
-        {!compact && <span class="small">{day.free}{day.maybe ? "+" + day.maybe : ""}</span>}
+        {!compact && <span class="small heatCount">{day.free}{day.maybe > 0 && <span>+{day.maybe}</span>}</span>}
       </button>;
     }} />
   </div>;

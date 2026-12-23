@@ -211,3 +211,20 @@ Each list row shows the day, availability count and the guest’s own answer. Th
 A new guest sees the event dates and available people before the reply form. List view previews up to two names and the remaining count. The day sheet shows replies above the prompt to join. Events with hidden results retain counts only. Choosing a suggested name fills the field and leaves the decision to the guest. Closing the personal edit link after joining takes the guest back to Dates.
 
 Guest navigation stays in view as a compact section bar on phones and smaller desktops, with the contents column on wide screens. Most free and any polls now have direct links. Ride, map and bring list links follow the event settings. Subdued secondary controls and guest colours leave the accent for current locations, choices and actions. No changes to server storage or shared link metadata.
+
+## Astra (Chatgpt) — Release on 0017_guest_proposals
+
+Keep the mobile event menu, navigation fixes, thumbnail designer and calendar subscriptions using the existing picture store and all-day calendar feed. Event alerts, saved invitation messages, guest limits and extra guests, meeting time and event cancellation are postponed until a migration is approved.
+
+## Astra (Chatgpt) — Finding people in large events
+
+From 12 visible guests, search names and filter the calendar by replies or lift needs. Date details filter by availability, including unanswered dates. Organisers can filter the answer table and People list, with names and dates kept in view while scrolling. Search runs locally on visible results.
+
+The 100-person browser fixture tests long names, overflow counts and scrolling at widths from 320 to 1440 pixels. Real events keep the existing 50-person limit. At capacity, guests can browse and existing participants can still edit. No schema or dependency changes.
+## Claude — Change the date range
+
+The organiser can change an event's first and last day after creating it: **Settings → First day / Last day → Change dates**. No migration: the days are the existing `plan_dates` rows. `PUT /plans/:slug/dates` takes `{ start, end, weekdays?, confirm? }`, with the same rules as creating a plan (at most 120 days, past dates allowed, the event must still fit its length and start weekday). A plan made with a weekday filter keeps that pattern.
+
+Extending is always safe; new days start unanswered. Shrinking is previewed first when it would delete answers, accepted times or the final day: the reply is `{ applied: false, preview: { add, remove, answers, people, accepted_proposals, unfinalise } }` and nothing changes until the request is repeated with `confirm: true`. Removed days lose their answers; answers on days that stay are untouched. A final day or trip that loses any day is unfinalised. The feed, calendar file, link preview and "Most free" read the plan's days, so they follow. The agent link reads the range and can already add days; it cannot shrink, so there is no agent write for this.
+
+UI intent for Astra: the control is deliberately plain (two date fields and a button, inline warning, red "Remove those days"). It should sit near the day list rather than the end of Settings, and the warning could show the affected days as chips. Screenshots: `demo/date-range-*.png`.

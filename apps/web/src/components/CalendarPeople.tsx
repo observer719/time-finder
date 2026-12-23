@@ -1,3 +1,4 @@
+import { useGuestSearch } from "./GuestSearch";
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { formatDay } from "@timefinder/shared";
@@ -31,13 +32,20 @@ export function CalendarPeople({ view, activeId, mine, renderCalendar }: Props) 
   }
   if (activeId && mine) replies.set(activeId, mine);
 
+  const count = guests.length + waiting.length;
+  const rides = rideDetails(view, guests);
+  const search = useGuestSearch(count, {
+    replied: "Answered", pending: "No replies", out: "Unavailable",
+    ...(view.plan.features.transport ? { offering: "Spare seats", waiting: "Needs a lift" } : {}),
+  });
   const groups: Person[][] = [[], [], []];
   for (const p of guests) {
     const answers = replies.get(p.id);
     const out = p.declined || (dates.size && answers?.size === dates.size && [...answers.values()].every(v => v === "busy"));
-    groups[out ? 2 : answers?.size ? 0 : 1].push(p);
+    const group = out ? 2 : answers?.size ? 0 : 1;
+    if (search.matches(p.name, ["replied","pending","out"][group], rides.get(p.id)?.kind ?? "")) groups[group].push(p);
   }
-  const rides = rideDetails(view, guests);
+  const unjoined = waiting.filter(name => search.matches(name, "pending"));
   const [tip, setTip] = useState<{id: string; x: number; y: number} | null>(null);
   const showTip = (el: HTMLButtonElement, id: string) => {
     if (!rides.has(id)) return;
@@ -45,7 +53,7 @@ export function CalendarPeople({ view, activeId, mine, renderCalendar }: Props) 
     setTip({ id, x: row.left + row.width / 2 - key.left, y: row.top - key.top });
   };
   const hideTip = () => setTip(null);
-  const count = guests.length + waiting.length;
+  const shown = groups.reduce((n, group) => n + group.length, unjoined.length);
   const calendar = <div class="calendarContent">{renderCalendar(pick)}</div>;
 
   return (
@@ -55,9 +63,10 @@ export function CalendarPeople({ view, activeId, mine, renderCalendar }: Props) 
         {count > 0 && (
           <aside class="peopleKey" aria-label="Calendar guests">
             <h3><PlanIcon name="guests" />Who’s who <span>{count}</span></h3>
-            <div class="guestGroups" onScroll={hideTip}>
+            {search.controls("calendar guests", shown)}
+            <div class={search.large ? "guestGroups longRoster" : "guestGroups"} onScroll={hideTip}>
               {["Answered", "Not answered yet", "Not available at all"].map((label, index) => {
-                const invitations = index === 1 ? waiting : [];
+                const invitations = index === 1 ? unjoined : [];
                 const total = groups[index].length + invitations.length;
                 if (!total) return null;
                 return <div key={label} class="guestGroup" role="group" aria-label={label}>

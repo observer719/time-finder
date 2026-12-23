@@ -6,7 +6,7 @@ import { assertCanOpen, feedKey, hashPassword, setPassword, unblockAll, unlock }
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  ProposeTime, AddDates, AddItem, AddNote, AdminLogin, CreatePlan, Day, EditLink, Hop, Join, Merge, PatchItem, PatchParticipant, PatchPlan,
+  ProposeTime, AddDates, SetDateRange, AddItem, AddNote, AdminLogin, CreatePlan, Day, EditLink, Hop, Join, Merge, PatchItem, PatchParticipant, PatchPlan,
   Pledge, Postcode, PutResponses, rankDays, todayIn, EnableAi, StatsQuery,
   AgentAccess, Sticker, CreatePoll, PatchPoll, PollVote, SetPassword, Unlock,
 } from "@timefinder/shared";
@@ -326,6 +326,10 @@ export function apiRoutes(s: Services, limiter: RateLimiter, usage: Usage, place
   api.post("/plans/:slug/dates", async (c) => {
     const { plan, actor } = loadAdmin(c);
     return ok(c, { dates: plans.addDates(s, plan, (await body(c, AddDates)).dates, actor) });
+  });
+  api.put("/plans/:slug/dates", async (c) => {
+    const { plan, actor } = loadAdmin(c);
+    return ok(c, plans.setDateRange(s, plan, await body(c, SetDateRange), actor));
   });
   api.delete("/plans/:slug/dates/:date", (c) => {
     const { plan, actor } = loadAdmin(c);

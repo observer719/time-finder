@@ -8,7 +8,7 @@ import type { Actor, Services } from "./context";
 import { audit } from "./audit";
 import { getPlanDates, type PlanRow } from "./plans";
 
-const ASK = "Chuck your sticker on the days you're free.";
+const ASK = "Which days might work? A maybe helps too.";
 const GENERIC = "sun";
 export interface Preview { title: string; description: string; image: string; alt: string; big: boolean; jpeg: boolean }
 

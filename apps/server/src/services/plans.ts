@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql, desc } from "drizzle-orm";
-import { linkName, DEFAULT_FEATURES, buildDates, uniqueSortedDays, todayIn, MAX_PLAN_DAYS, type CreatePlan, type Feature, type Features, type PatchPlan, addDays, runStarts } from "@timefinder/shared";
+import { linkName, DEFAULT_FEATURES, buildDates, uniqueSortedDays, todayIn, MAX_PLAN_DAYS, type CreatePlan, type Feature, type Features, type PatchPlan, type SetDateRange, addDays, runStarts } from "@timefinder/shared";
 import { planPictures, proposals, plans, planDates, items, participants, responses } from "../db/schema";
 import { newId, newSecret, newSlug, sha256 } from "../lib/crypto";
 import { AppError, conflict, invalid, notFound } from "../lib/errors";
@@ -184,6 +184,48 @@ export function removeDate(s: Services, p: PlanRow, date: string, actor: Actor) 
   if (p.chosenDate && date >= p.chosenDate && date <= chosenEnd(p)!) s.db.update(plans).set({ chosenDate: null }).where(eq(plans.id, p.id)).run();
   touchPlan(s, p.id);
   audit(s, p.id, actor, "dates.remove");
+}
+
+/** What changing the date range would do (and, once confirmed, does). Answers on days that stay are never touched. */
+export function setDateRange(s: Services, p: PlanRow, input: SetDateRange, actor: Actor) {
+  let next: string[];
+  try {
+    next = buildDates(input.start, input.end, input.weekdays);
+  } catch (e) {
+    throw invalid((e as Error).message === "too_many_dates" ? `A plan can have at most ${MAX_PLAN_DAYS} days` : "Check the dates");
+  }
+  if (!next.length) throw invalid("No days match those dates and weekdays");
+  if (!runStarts(next, p.lengthDays, p.startOn).length) throw invalid(noRun(p.lengthDays, p.startOn));
+  const existing = getPlanDates(s, p.id);
+  const keep = new Set(next);
+  const old = new Set(existing);
+  const remove = existing.filter((d) => !keep.has(d));
+  const add = next.filter((d) => !old.has(d));
+  const ids = s.db.select({ id: participants.id }).from(participants).where(eq(participants.planId, p.id)).all().map((r) => r.id);
+  const gone = ids.length && remove.length
+    ? s.db.select({ who: responses.participantId }).from(responses).where(and(inArray(responses.participantId, ids), inArray(responses.date, remove))).all()
+    : [];
+  const accepted = remove.length
+    ? s.db.select({ id: proposals.id }).from(proposals).where(and(eq(proposals.planId, p.id), eq(proposals.accepted, true), inArray(proposals.date, remove))).all().length
+    : 0;
+  const end = chosenEnd(p);
+  const unfinalise = !!p.chosenDate && remove.some((d) => d >= p.chosenDate! && d <= end!);
+  const preview = { add, remove, answers: gone.length, people: new Set(gone.map((g) => g.who)).size, accepted_proposals: accepted, unfinalise };
+  if (!input.confirm && (preview.answers || preview.accepted_proposals || unfinalise)) return { applied: false as const, preview, dates: existing };
+  if (add.length || remove.length) {
+    s.db.transaction(() => {
+      if (remove.length) {
+        if (ids.length) s.db.delete(responses).where(and(inArray(responses.participantId, ids), inArray(responses.date, remove))).run();
+        s.db.delete(proposals).where(and(eq(proposals.planId, p.id), eq(proposals.accepted, true), inArray(proposals.date, remove))).run();
+        s.db.delete(planDates).where(and(eq(planDates.planId, p.id), inArray(planDates.date, remove))).run();
+      }
+      if (add.length) s.db.insert(planDates).values(add.map((date) => ({ planId: p.id, date }))).run();
+      if (unfinalise) s.db.update(plans).set({ chosenDate: null }).where(eq(plans.id, p.id)).run();
+      touchPlan(s, p.id);
+      audit(s, p.id, actor, `dates.range:+${add.length}-${remove.length}`);
+    });
+  }
+  return { applied: true as const, preview, dates: next };
 }
 
 export function rotateSlug(s: Services, p: PlanRow, actor: Actor) {

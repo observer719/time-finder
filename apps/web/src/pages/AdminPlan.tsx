@@ -1,3 +1,4 @@
+import { DayReplies, useOrganiserSearch } from "../components/GuestSearch";
 import { Invitation } from "../components/Invitation";
 import { LengthPicker } from "../components/LengthPicker";
 import { linkName, formatRun } from "@timefinder/shared";
@@ -7,7 +8,7 @@ import { PageLoading } from "../components/Brand";
 import { Proposals } from "../components/Proposals";
 import { PlanContents, PlanIcon, PlanNav } from "../components/PlannerArt";
 import { useState } from "preact/hooks";
-import { formatDay, formatRange, isWeekend, rankDays, LIMITS } from "@timefinder/shared";
+import { formatDay, formatRange, isWeekend, rankDays, LIMITS, weekdayOf } from "@timefinder/shared";
 import { neededFirst } from "../components/BringLists";
 import { api, ApiErr, copyText, href, reducedMotion } from "../lib/api";
 import { usePlan } from "../lib/usePlan";
@@ -53,6 +54,7 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
     try { await fn(); if (okText) say(okText); await reload(); } catch (e) { say((e as ApiErr).message); }
   };
 
+  const matrix = useOrganiserSearch(view?.participants ?? [], "answer table");
   if (error && !view) return <div class="wrap"><h1>Hmm.</h1><p>{error.status === 404 ? "No plan here." : error.message}</p><p><a href={href("/admin")}>Go to your plans</a></p></div>;
   if (!view) return <PageLoading />;
   if (!view.admin) return <div class="wrap"><h1>Organiser only</h1><p><a href={href("/admin")}>Sign in</a> to organise this plan.</p></div>;
@@ -62,7 +64,6 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
   const publicLink = `${location.origin}${href(`/p/${linkName({ slug: plan.slug, title: plan.title, locked: plan.has_password })}`)}`;
   const ranked = rankDays((view.runs ?? view.days) as any, { weekendsOnly: filters.weekends, mustComeOnly: filters.mustCome, fromDate: filters.hidePast || order === "date" ? plan.today : undefined }) as Day[];
   if (order !== "score") ranked.sort((a,b) => (order === "free" ? b.free - a.free : 0) || a.date.localeCompare(b.date));
-  const names = (ids: string[] = []) => ids.map((id) => people.get(id)?.name).filter(Boolean).join(", ");
   const missing = view.participants.filter((p) => !p.answered);
   const declined = view.participants.filter((p) => p.declined);
   const nudge = `Hey! Chuck your sticker on the days you're free for ${plan.title}: ${publicLink}`;
@@ -139,11 +140,12 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
       </section>
       <section class="card">
         <h2><PlanIcon name="list"/>Everyone's answers</h2>
+        {matrix.controls}
         <div class="matrix" style="margin-top:8px" tabIndex={0} role="region" aria-label="Everyone's answers, scrolls sideways">
           <table>
             <thead><tr><th class="name">Name</th>{shownDates.map((d) => <th key={d} scope="col">{formatDay(d).replace(" ", "\u00a0")}</th>)}</tr></thead>
             <tbody>
-              {view.participants.map((p) => (
+              {matrix.shown.map((p) => (
                 <tr key={p.id}><th class="name" scope="row">{p.must_come ? "★ " : ""}{p.name}</th>
                   {shownDates.map((d) => { const s = state.get(`${p.id}|${d}`); return <td key={d} class={s ?? ""}>{s === "free" ? "✓" : s === "maybe" ? "?" : s === "busy" ? "✕" : ""}</td>; })}
                 </tr>
@@ -153,7 +155,7 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
         </div>
       </section>
 
-      <Polls polls={view.polls} slug={slug} people={people} me={null} joined act={act} organiser />
+      <Polls polls={view.polls} slug={slug} people={people} me={null} act={act} organiser />
       <section class="card">
         <div class="spread"><h2>Who hasn't answered</h2><button class="btn small" onClick={async () => say((await copyText(nudge)) ? "Nudge copied. Paste it in the chat" : "Couldn't copy")}>Copy a nudge</button></div>
         <p>{missing.length ? missing.map((p) => p.name).join(", ") : "Everyone's in!"}{plan.guests_waiting.length ? ` · Not joined yet: ${plan.guests_waiting.join(", ")}` : ""}</p>
@@ -179,8 +181,7 @@ export function AdminPlanPage({ slug, onPickDays }: { slug: string; onPickDays: 
         const d = view.days.find((x) => x.date === sheet.date)!;
         return (
           <Sheet title={formatDay(sheet.date, true)} onClose={() => setSheet(null)}>
-            <p>{d.free} free, {d.maybe} maybe, {d.busy} busy, {d.unknown} not answered</p>
-            {d.people && <p class="small"><strong>Free:</strong> {names(d.people.free) || "nobody"}<br /><strong>Maybe:</strong> {names(d.people.maybe) || "nobody"}<br /><strong>Busy:</strong> {names(d.people.busy) || "nobody"}<br /><strong>Not answered:</strong> {names(d.people.unknown) || "nobody"}</p>}
+            <DayReplies day={d} people={people} responses={view.responses}/>
             <p class="small muted">This sets the date for everyone. To say when you're free, use “Pick my days”.</p>
             {trip && !runEnd(sheet.date) ? <p class="small">{`A ${plan.length_days}-day event can't start here.`}</p>
               : <button class="btn primary block" onClick={() => { pick(sheet.date); setSheet(null); }}>{trip ? `Finalise ${formatRun(sheet.date, runEnd(sheet.date))}` : "Finalise this day"}</button>}
@@ -214,14 +215,16 @@ async function downloadCsv(slug: string) {
 type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
 
 function PeopleCard({ people, slug, hasPassword, act, onLink }: { people: Person[]; slug: string; hasPassword: boolean; act: Act; onLink: (name: string, link: string) => void }) {
+  const directory = useOrganiserSearch(people, "people");
   const [merge, setMerge] = useState({ keep: "", other: "", nameFrom: "keep", stickerFrom: "keep" });
   const [removing, setRemoving] = useState<Person | null>(null);
   return (
     <section class="card">
       {removing && <RemovePerson person={removing} slug={slug} hasPassword={hasPassword} act={act} onClose={() => setRemoving(null)} />}
       <h2><PlanIcon name="user"/>People</h2>
-      <ul class="list">
-        {people.map((p) => (
+      {directory.controls}
+      <ul class="list managePeople">
+        {directory.shown.map((p) => (
           <li key={p.id}>
             <Sticker p={p} size="sm" tilt={false} />
             <span class="title">{p.name}{p.added_by ? <span class="qty"> · added by {p.added_by_sticker}</span> : null}{p.declined ? <span class="qty"> · can't make it</span> : p.answered ? "" : <span class="qty"> · no answers yet</span>}</span>
@@ -317,6 +320,7 @@ function SettingsCard({ view, slug, act, say }: { view: NonNullable<ReturnType<t
         </div>
         <button class="btn primary">Save settings</button>
       </form>
+      <DateRange slug={slug} dates={p.dates} act={act} say={say} />
       <form class="row" onSubmit={(e) => { e.preventDefault(); if (f.add) act(() => api("POST", `/plans/${slug}/dates`, { dates: [f.add] }), "Day added"); }}>
         <label class="field" style="flex:1"><span>Add a day</span><input type="date" value={f.add} onInput={set("add")} /></label>
         <button class="btn" style="align-self:flex-end">Add day</button>
@@ -326,5 +330,49 @@ function SettingsCard({ view, slug, act, say }: { view: NonNullable<ReturnType<t
         <button class="btn danger" onClick={() => { if (confirm("Delete this plan and everything in it? This can't be undone.")) act(async () => { await api("DELETE", `/plans/${slug}`); location.replace(href("/admin")); }); }}>Delete plan</button>
       </div>
     </section>
+  );
+}
+
+type RangePreview = { add: string[]; remove: string[]; answers: number; people: number; accepted_proposals: number; unfinalise: boolean };
+
+/** Change the first and last day guests can pick from. Asks first when answers or a final day would go. */
+function DateRange({ slug, dates, act, say }: { slug: string; dates: string[]; act: Act; say: (t: string) => void }) {
+  const first = dates[0] ?? "", last = dates[dates.length - 1] ?? "";
+  const [r, setR] = useState({ start: first, end: last });
+  const [ask, setAsk] = useState<RangePreview | null>(null);
+  // A plan made for, say, weekends only keeps that pattern when its range changes.
+  const span = first && last ? (Date.parse(last) - Date.parse(first)) / 86400000 + 1 : 0;
+  const days = [...new Set(dates.map(weekdayOf))];
+  const weekdays = dates.length < span && days.length < 7 ? days : undefined;
+  const body = (confirm: boolean) => ({ start: r.start, end: r.end, weekdays, confirm });
+  const same = r.start === first && r.end === last;
+  const send = (confirm: boolean) => act(async () => {
+    try {
+      const res = await api<{ applied: boolean; preview: RangePreview }>("PUT", `/plans/${slug}/dates`, body(confirm));
+      if (res.applied) { setAsk(null); say("Dates updated"); } else setAsk(res.preview);
+    } catch (e) { setAsk(null); say((e as ApiErr).message); }
+  });
+  const edit = (k: "start" | "end") => (e: Event) => { setAsk(null); setR({ ...r, [k]: (e.target as HTMLInputElement).value }); };
+  return (
+    <form id="date-range" class="stack" onSubmit={(e) => { e.preventDefault(); if (r.start && r.end && !same) send(false); }}>
+      <div class="row" style="flex-wrap:nowrap">
+        <label class="field" style="flex:1"><span>First day</span><input type="date" required value={r.start} onInput={edit("start")} /></label>
+        <label class="field" style="flex:1"><span>Last day</span><input type="date" required min={r.start} value={r.end} onInput={edit("end")} /></label>
+      </div>
+      {ask ? (
+        <div class="stack" role="alert">
+          <p>
+            {ask.answers > 0 && <>{ask.answers} {ask.answers === 1 ? "answer is" : "answers are"} on days that will be removed, from {ask.people} {ask.people === 1 ? "person" : "people"}. </>}
+            {ask.accepted_proposals > 0 && <>{ask.accepted_proposals} accepted {ask.accepted_proposals === 1 ? "time" : "times"} will be removed. </>}
+            {ask.unfinalise && <>The final day or trip is outside the new dates, so it will be unfinalised. </>}
+            Answers on the other days are kept.
+          </p>
+          <div class="row">
+            <button type="button" class="btn danger" onClick={() => send(true)}>Remove those days</button>
+            <button type="button" class="btn" onClick={() => setAsk(null)}>Cancel</button>
+          </div>
+        </div>
+      ) : <button class="btn" disabled={same || !r.start || !r.end}>Change dates</button>}
+    </form>
   );
 }

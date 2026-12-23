@@ -164,6 +164,12 @@ export type PatchPlan = z.infer<typeof PatchPlan>;
 
 export const AddDates = z.object({ dates: z.array(Day).min(1).max(MAX_PLAN_DAYS) });
 
+/** Change the first and last day guests can pick from. Days that would go are only removed once the organiser confirms. */
+export const SetDateRange = z
+  .object({ start: Day, end: Day, weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(), confirm: z.boolean().default(false) })
+  .refine((r) => r.end >= r.start, { message: "The last day can't be before the first day", path: ["end"] });
+export type SetDateRange = z.infer<typeof SetDateRange>;
+
 export const Join = z.object({
   name: text(LIMITS.name, 1),
   sticker: Sticker.optional(),

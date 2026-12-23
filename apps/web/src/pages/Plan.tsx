@@ -1,3 +1,4 @@
+import { DayReplies } from "../components/GuestSearch";
 import "../styles/guest-dates.css";
 import { canStart, ProposalForm, Proposals, ProposedStart } from "../components/Proposals";
 import { CalendarPeople } from "../components/CalendarPeople";
@@ -107,10 +108,12 @@ export function PlanPage({ slug }: { slug: string }) {
   const upcoming = dates.filter(d => d >= plan.today);
   const list = dateView ? dateView === "list" : dates.length <= 14 && dates[0] >= plan.today;
   const answered = upcoming.filter(d => mine.has(d)).length;
-  const canAnswer = !readOnly && !me?.declined && !joining && (!!me || (!!view.me.name && (!plan.lock_joins || view.admin)));
+  const full = view.participants.length >= LIMITS.participantsPerPlan;
+  const canAnswer = !readOnly && !me?.declined && !joining && (!!me || (!!view.me.name && !full && (!plan.lock_joins || view.admin)));
   const propose = canAnswer && me && plan.features.proposals && !plan.chosen_date
     ? (date:string) => setSheet({t:"proposal",date}) : undefined;
   const browse = !me && !readOnly && !plan.lock_joins;
+  const canJoin = browse && !full;
   const goToJoin = () => {
     document.querySelector<HTMLInputElement>("#join input")?.focus({ preventScroll: true });
     document.getElementById("join")?.scrollIntoView({block: "center"});
@@ -218,7 +221,7 @@ export function PlanPage({ slug }: { slug: string }) {
         <div style="min-width:0;flex:1 1 260px">
           <div class="eventLabel"><span class="weather" aria-hidden="true" />{plan.chosen_date ? "Date confirmed" : "Group event"}</div>
           <h1>{plan.title}</h1>
-          <p class="sub">{plan.chosen_date ? "It's on! See you there" : plan.length_days > 1 ? `It goes for ${plan.length_days} days. Choose every day that works for you.` : browse ? "See which days work for the group before you reply." : "Choose the days that work for you."}</p>
+          <p class="sub">{plan.chosen_date ? "It's on! See you there" : plan.length_days > 1 ? `It goes for ${plan.length_days} days. Choose every day that works for you.` : !me && full ? "Browse the dates below. Already joined? Use your edit link to update your reply." : browse ? "See which days work for the group before you reply." : "Choose the days that work for you."}</p>
           {plan.note && <p class="small" style="white-space:pre-wrap;margin:6px 0 0">{plan.note}</p>}
         </div>
         {me ? (
@@ -248,9 +251,9 @@ export function PlanPage({ slug }: { slug: string }) {
                 </select>
               </label>
             )}
-            {!readOnly && (!plan.lock_joins || !me.declined) && (
+            {!readOnly && ((!plan.lock_joins && !full) || !me.declined) && (
               <div class="me-actions">
-                {!plan.lock_joins && (
+                {!plan.lock_joins && !full && (
                   <button onClick={() => setSheet({ t: "join", onBehalf: true })}>
                     <PlanIcon name="addGuest" /><span>Respond on someone else’s behalf</span>
                   </button>
@@ -313,7 +316,7 @@ export function PlanPage({ slug }: { slug: string }) {
             </div>
             {browse && <div class="browseHint">
               <span>{plan.show_results || view.admin ? "Tap a date to see replies." : "Tap a date to see totals."}</span>
-              <button type="button" onClick={goToJoin}>Add your name <span aria-hidden="true">↓</span></button>
+              {full ? <strong>Guest list full</strong> : <button type="button" onClick={goToJoin}>Add your name <span aria-hidden="true">↓</span></button>}
             </div>}
             <CalendarPeople view={view} activeId={activeId} mine={mine} renderCalendar={(pickGuest) => <>
             <StickerCalendar list={list} key={[activeId, plan.today, canAnswer, dates.join(",")].join("|")} onPerson={pickGuest}
@@ -339,9 +342,9 @@ export function PlanPage({ slug }: { slug: string }) {
             </>} />
             <Proposals view={view} act={act} open={propose && (()=>propose(upcoming.find(d=>canStart(plan,d)) ?? ""))}/>
           </section>
-          {!me && !readOnly && <JoinCard slug={slug} view={view} onJoined={async (r, declined) => { const v = await reload(); if (v) loadMine(v, r.participant.id); if (declined) say("Thanks for letting them know"); else setSheet({ t: "link", link: r.edit_link, name: r.participant.name }); }} />}
+          {!me && !readOnly && !full && <JoinCard slug={slug} view={view} onJoined={async (r, declined) => { const v = await reload(); if (v) loadMine(v, r.participant.id); if (declined) say("Thanks for letting them know"); else setSheet({ t: "link", link: r.edit_link, name: r.participant.name }); }} />}
           <MostFree days={view.runs ?? view.days} today={plan.today} people={people} onOpen={(d) => setSheet({ t: "day", date: d })} />
-          <Polls polls={view.polls} slug={slug} people={people} me={me && !me.declined && !readOnly ? me.id : null} joined={!!me} act={act} />
+          <Polls polls={view.polls} slug={slug} people={people} me={me && !me.declined && !readOnly ? me.id : null} showJoinHint={canJoin} act={act} />
         </div>
 
 
@@ -361,7 +364,7 @@ export function PlanPage({ slug }: { slug: string }) {
       </main>
 
       {plan.features.bring_list && <aside id="list" tabIndex={-1} class="rail" aria-label="Group Bring List">
-          <BringLists items={view.items} people={people} activeId={activeId} readOnly={readOnly} editable={editable} onPledge={onPledge}
+          <BringLists items={view.items} people={people} activeId={activeId} readOnly={readOnly || (!me && !canJoin)} editable={editable} onPledge={onPledge}
             onAdd={async (title, qty) => act(() => api("POST", `/plans/${slug}/items`, { title, qty_needed: qty, list: "can_bring", participant_id: activeId }), "Added")}
             onRemove={(it) => act(() => api("DELETE", `/plans/${slug}/items/${it.id}`), "Removed")} />
       </aside>}
@@ -374,7 +377,7 @@ export function PlanPage({ slug }: { slug: string }) {
       {sheet?.t === "day" && (
         <DaySheet propose={propose && canStart(plan,sheet.date) ? ()=>propose(sheet.date) : undefined} date={sheet.date} view={view} people={people} me={me} mine={mine.get(sheet.date) ?? null} myNote={dayNotes.get(sheet.date) ?? ""} readOnly={readOnly || !!me?.declined || sheet.date < plan.today} editable={editable}
           canAnswer={canAnswer && sheet.date >= plan.today && dates.includes(sheet.date)}
-          onJoin={() => {
+          onJoin={!canJoin ? undefined : () => {
             setSheet(null);
             requestAnimationFrame(goToJoin);
           }}
@@ -388,7 +391,7 @@ export function PlanPage({ slug }: { slug: string }) {
           <StickerPicker person={me} onSave={(st) => act(async () => { await api("PATCH", `/plans/${slug}/participants/${me.id}`, { sticker: st }); setSheet(null); }, "Looking good")} />
         </Sheet>
       )}
-      {sheet?.t === "join" && (
+      {sheet?.t === "join" && !full && (
         <Sheet title={sheet.onBehalf ? "Respond on someone else’s behalf" : "Add your name"} onClose={() => setSheet(null)}>
           <p class="small muted">Enter their name to mark the days they’re free. Their profile will show that you added them.</p>
           <JoinForm slug={slug} onBehalf onJoined={async (r) => { const v = await reload(); if (v) loadMine(v, r.participant.id); setSheet({ t: "link", link: r.edit_link, name: r.participant.name }); }} />
@@ -471,14 +474,6 @@ function JoinCard({ slug, view, onJoined }: { slug: string; view: PlanView; onJo
 type Win = { from: string | null; to: string | null };
 
 /** "after 5:00 pm", "before 12:00 pm", "10:00 am to 2:30 pm" (A12). */
-function winText(from?: string | null, to?: string | null) {
-  const t = (v: string) => { const [h, m] = v.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
-  if (from && to) return `${t(from)} to ${t(to)}`;
-  if (from) return `after ${t(from)}`;
-  if (to) return `before ${t(to)}`;
-  return "all day";
-}
-
 /**
  * A12: all day, after, before or between. Native time inputs: typed on a computer, and the
  * wheel picker on iPhone and Android. Astra's design pass can swap in a custom spinner.
@@ -512,14 +507,12 @@ function WindowPicker({ win, onSave }: { win: Win | null; onSave: (w: Win | null
 function DaySheet(p: {
   propose?:()=>void;
   date: string; view: PlanView; people: Map<string, Person>; me: Person | null; mine: State | null; myNote: string; readOnly: boolean; editable: Set<string>;
-  myWin: Win | null; canAnswer: boolean; onJoin: () => void;
+  myWin: Win | null; canAnswer: boolean; onJoin?: () => void;
   onClose: () => void; onSet: (s: State | null, note?: string, win?: Win | null) => void; onAddNote: (text: string, colour: string) => void; onRemoveNote: (id: string) => void;
 }) {
   const [note, setNote] = useState(p.myNote);
   const day = p.view.days.find((d) => d.date === p.date);
-  const rs = p.view.responses.filter((r) => r.date === p.date);
   const notes = p.view.notes.filter((n) => n.date === p.date);
-  const groups: [State, string][] = [["free", "Free"], ["maybe", "Maybe"], ["busy", "Can’t make it"]];
   return (
     <Sheet title={formatDay(p.date, true)} onClose={p.onClose}>
       <div class="stack dayResponse">
@@ -543,27 +536,8 @@ function DaySheet(p: {
           </>
         )}
         {p.propose && <button class="otherTime" onClick={p.propose}>Propose a different time</button>}
-        <div class="dayReplies">
-          {day && <p class="muted" style="margin:0">{day.free} free, {day.maybe} maybe, {day.busy} busy, {day.unknown} not answered</p>}
-          {day?.shared_window !== undefined && <p class="small" style="margin:0">{day.shared_window ? <>Everyone free can do <strong>{winText(day.shared_window.from, day.shared_window.to === "24:00" ? null : day.shared_window.to)}</strong></> : "Free people's times don't overlap"}</p>}
-          {groups.map(([st, label]) => {
-            const list = rs.filter((r) => r.state === st);
-            return list.length ? (
-              <div key={st}>
-                <strong class="small">{label}</strong>
-                <ul class="list">{list.map((r) => { const pp = p.people.get(r.participant_id); return pp ? <li key={r.participant_id}><Sticker p={pp} size="sm" state={st} /> <span>{pp.name}</span>{(r.from || r.to) && <span class="small">{winText(r.from, r.to)}</span>}{r.note && <span class="muted small">“{r.note}”</span>}</li> : null; })}</ul>
-              </div>
-            ) : null;
-          })}
-          {!!day?.people?.unknown.length && <div>
-            <strong class="small">Unanswered</strong>
-            <ul class="list">{day.people.unknown.map(id => {
-              const guest = p.people.get(id);
-              return guest && <li key={id}><Sticker p={guest} size="sm" />{guest.name}</li>;
-            })}</ul>
-          </div>}
-        </div>
-        {!p.me && !p.readOnly && !p.view.plan.lock_joins && <button class="btn primary" onClick={p.onJoin}>Add your name to respond</button>}
+        {day && <DayReplies day={day} people={p.people} responses={p.view.responses}/>}
+        {p.onJoin && !p.readOnly && <button class="btn primary" onClick={p.onJoin}>Add your name to respond</button>}
         {notes.map((n) => <StickyNote key={n.id} n={n} people={p.people} canRemove={!p.readOnly && (p.view.admin || (!!n.participant_id && p.editable.has(n.participant_id)))} onRemove={() => p.onRemoveNote(n.id)} />)}
         {p.me && p.canAnswer && <NoteComposer date={p.date} onAdd={p.onAddNote} />}
       </div>

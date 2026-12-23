@@ -82,6 +82,8 @@
   .guestPlan .calendarSplit .peopleKey {grid-column:1;grid-row:1;padding-right:10px;border-right:1px solid var(--line)}
 }
 @container calendar (max-width:739.98px) {
+  .guestPlan .peopleRows {display:grid;grid-template-columns:repeat(auto-fill,minmax(73px,1fr));overflow:visible}
+  .guestPlan .peopleRows :is(button,.invitee) {min-width:0;max-width:100%}
   .guestPlan .calendarSplit .peopleKey {margin:20px 0 0;border-top:1px solid var(--line);padding-top:16px}
 }
 @media(max-width:540px) {
@@ -100,45 +102,46 @@
 .guestPlan .locbar {background:transparent;padding-inline:0}
 .guestPlan .dateHeading h2 {overflow-wrap:anywhere}
 
-/* On smaller screens keep the same destinations in reach above the guest's current section. */
+/* Section navigation adapts from a side column to a compact bar. */
 .eventContents .shortLabel {display:none}
 .guestPlan {--section-top:84px;--lift:0 3px 12px #10102805}
 .guestPlan :is(#overview,#join,#dates,#best,#polls,#ride,#list,.cal-month) {scroll-margin-top:var(--section-top)}
 .guestPlan :is(#overview,#join,#dates,#best,#polls,#ride,#list,.cal-month):focus-visible {outline:2px solid var(--line-2);outline-offset:2px}
-.guestPlan .eventContents a[aria-current] {color:var(--accent);background:var(--accent-soft)}
-.guestPlan .eventContents a:not([aria-current]) {color:var(--ink-2)}
+.eventPage .eventContents a[aria-current] {color:var(--accent);background:var(--accent-soft)}
+.eventPage .eventContents a:not([aria-current]) {color:var(--ink-2)}
 @media(max-width:1379.98px) {
   .guestPlan {--bar-top:0px;--section-top:calc(var(--bar-top) + 67px);padding-top:12px}
-  .guestPlan .eventContents {
+  .eventPage .eventContents {
     position:sticky;top:var(--bar-top);z-index:16;display:flex;align-items:stretch;
     background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;
     box-shadow:0 3px 12px #12132a0a,0 0 0 6px var(--paper);
   }
-  .guestPlan:not(.rails) .eventContents {margin-bottom:18px}
-  .guestPlan .eventContents :is(strong,small,.longLabel,.monthLinks) {display:none}
-  .guestPlan .eventContents .shortLabel {display:inline}
-  .guestPlan .eventContents a {
+  .eventPage .eventContents :is(strong,small,.longLabel,.monthLinks) {display:none}
+  .eventPage .eventContents .shortLabel {display:inline}
+  .eventPage .eventContents a {
     display:flex;align-items:center;justify-content:center;gap:7px;flex:1 1 auto;
     border-radius:10px;min-height:44px;font-size:14px;font-weight:800;line-height:1.2;
     outline-offset:-2px;white-space:nowrap
   }
-  .guestPlan .eventContents a:not([aria-current]):is(:hover,:focus-visible) {background:var(--paper);color:var(--ink)}
-  .guestPlan .eventContents .planIcon {color:inherit;flex:none;width:18px;height:18px}
+  .eventPage .eventContents a:not([aria-current]):is(:hover,:focus-visible) {background:var(--paper);color:var(--ink)}
+  .eventPage .eventContents .planIcon {color:inherit;flex:none;width:18px;height:18px}
   .guestPlan .selectionBar.selecting {top:calc(var(--bar-top) + 54px)}
-  .guestPlan .peopleKey {top:var(--section-top)}
+  @container calendar (min-width:740px) { .guestPlan .peopleKey {top:var(--section-top)} }
   .guestPlan :is(.cell,.peopleRows button,.btn,input,select) {scroll-margin-top:var(--section-top)}
   .guestPlan .stickerCalendar:has(.selecting) .cell {scroll-margin-top:calc(var(--section-top) + 100px)}
 }
 @media(min-width:900px) and (max-width:1379.98px) {
+  .eventPage:not(.guestPlan) .eventContents {display:none}
   .guestPlan {--bar-top:65px}
+  .guestPlan:not(.rails) .eventContents {margin-bottom:18px}
   .guestPlan.rails .rail {grid-column:2;grid-row:1 / 3}
 }
 @media(max-width:680px), (min-width:900px) and (max-width:1020px) {
-  .guestPlan .eventContents a {flex-direction:column;gap:3px;font-size:clamp(11px,3vw,13px)}
+  .eventPage .eventContents a {flex-direction:column;gap:3px;font-size:clamp(11px,3vw,13px)}
 }
 @media(max-width:360px) {
-  .guestPlan .eventContents {padding:3px}
-  .guestPlan .eventContents a {letter-spacing:-.025em;min-width:44px}
+  .eventPage .eventContents {padding:3px}
+  .eventPage .eventContents a {letter-spacing:-.025em;min-width:44px}
 }
 
 /* Put the emphasis on the active section, the guest's answer and the next action. */
@@ -158,12 +161,36 @@ body:has(.guestPlan) {background:var(--paper)}
   .guestPlan .browseHint button {min-height:44px}
 }
 
-.guestPlan .eventContents .planIcon {color:inherit}
+.eventPage .eventContents .planIcon {color:inherit}
 .guestPlan .dateOption>span:first-child {min-width:0}
 .guestPlan .dateOption small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guestPlan .dateOption .myAnswer {flex:none}
 .guestPlan .dayReplies:first-child {border:0;padding-top:4px}
-.guestPlan .eventContents a {min-width:0}
-.guestPlan .eventContents a:focus-visible {outline-offset:-3px}
+.eventPage .eventContents a {min-width:0}
+.eventPage .eventContents a:focus-visible {outline-offset:-3px}
 .guestPlan #list:focus-visible>.card {outline:2px solid var(--accent);outline-offset:2px}
 body:has(.guestPlan) .accountLink:not(:hover) {background:var(--paper);color:var(--ink)}
+
+/* A bottom bar leaves room for the event itself on small touch screens. */
+@media(max-width:899.98px) {
+  .eventPage .eventTools .planJumps {display:none}
+  .eventPage {
+    --section-top:14px;
+    --menu-space:calc(74px + env(safe-area-inset-bottom,0px));
+    padding-bottom:calc(var(--menu-space) + 18px)
+  }
+  .eventPage .eventContents {
+    position:fixed;top:auto;left:0;right:0;bottom:0;
+    padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left));
+    border:0;border-radius:0;border-top:1px solid var(--line);box-shadow:0 -4px 18px #16133508;
+  }
+  .eventPage .eventContents a {min-height:49px;flex:1 1 auto}
+  .eventPage .selectionBar.selecting {top:0}
+  .eventPage .toast {bottom:var(--menu-space)}
+  .eventPage :is(button,input,textarea,select,a[href]) {scroll-margin-bottom:var(--menu-space)}
+  body:has(.sheet-back) .eventPage .eventContents,
+  .eventPage:has(input:not([type=checkbox],[type=radio]):focus,textarea:focus) .eventContents {display:none}
+  .eventPage .sheet :is(button,input,textarea,select,a[href]) {scroll-margin:6px}
+  body:has(.eventPage) .feedbackFooter {padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  html:has(.eventPage) {scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
