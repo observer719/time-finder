@@ -19,7 +19,7 @@ async function crowdPlan(n: number, extra = {}) {
   return plan;
 }
 
-test("A22, A23: landscape top days above the calendar, Group Bring List in its own rail", async ({ browser }) => {
+test("A22, A23: landscape top days beside the planning flow, Group Bring List in its own rail", async ({ browser }) => {
   test.setTimeout(90_000);
   const plans = { "": await crowdPlan(14), "-busy": await crowdPlan(36), "-hidden": await crowdPlan(9, { show_results: false }) };
   for (const [w, scheme] of [[1440, "light"], [1024, "light"], [390, "light"], [390, "dark"]] as const) {
@@ -41,10 +41,12 @@ test("A22, A23: landscape top days above the calendar, Group Bring List in its o
       expect(new Set(boxes.map((b) => Math.round(b.top))).size, "tiles in one row").toBe(1);
       expect(boxes.every((b) => b.width > b.height && b.inside)).toBe(true);
       if (who === "guest") boxes.forEach((b) => heights.add(Math.round(b.height)));
-      expect((await page.locator(".cal-main").boundingBox())!.y).toBeGreaterThan(boxes[0].bottom + (await page.evaluate(() => scrollY)) - 1);
+      const calendar = (await page.locator(".cal-main").boundingBox())!;
+      if (who === "guest") expect(calendar.y + calendar.height).toBeLessThanOrEqual(boxes[0].top + 1);
+      else expect(calendar.y).toBeGreaterThan(boxes[0].bottom - 1);
 
       const name = `${who}${kind}-${w}${scheme === "dark" ? "-dark" : ""}`;
-      if (OUT) { await page.locator(".cal-first > section").first().screenshot({ path: `${OUT}/mostfree-landscape-${name}.png` }); if (!kind && scheme === "light") await page.screenshot({ path: `${OUT}/rails-${who}-${w}.png`, fullPage: w === 390 }); }
+      if (OUT) { await page.locator(who === "guest" ? 'section[aria-labelledby="mf-h"]' : ".cal-first > section").first().screenshot({ path: `${OUT}/mostfree-landscape-${name}.png` }); if (!kind && scheme === "light") await page.screenshot({ path: `${OUT}/rails-${who}-${w}.png`, fullPage: w === 390 }); }
 
       const rail = page.getByRole("complementary", { name: "Group Bring List" }), cards = rail.locator("> .card");
       await expect(cards).toHaveCount(1);

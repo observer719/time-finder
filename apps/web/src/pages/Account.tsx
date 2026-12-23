@@ -25,11 +25,23 @@ interface Home {
 const sections = ["History", "Settings", "Manage account"] as const;
 type Section = typeof sections[number];
 
-export function AccountPage() {
+const sectionIds = { History: "history", Settings: "settings", "Manage account": "manage" };
+function accountSection() {
+  const id = new URLSearchParams(location.search).get("section");
+  return sections.find(s => sectionIds[s] === id) ?? "History";
+}
+function sectionUrl(s: Section) {
+  const query = new URLSearchParams(location.search);
+  if (s === "History") query.delete("section");
+  else query.set("section", sectionIds[s]);
+  return location.pathname + (query.size ? "?" + query : "");
+}
+
+export function AccountPage({ login = false }: { login?: boolean }) {
   const [home, setHome] = useState<Home | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
-  const [section, select] = useState<Section>("History");
+  const [section, select] = useState<Section>(accountSection);
   const [query, search] = useState("");
   const [remove, ask] = useState<"account" | PlanSummary | null>(null);
   const [error, fail] = useState("");
@@ -42,9 +54,15 @@ export function AccountPage() {
   const saveName = (display_name: string) => api("PATCH", "/account", { display_name });
   const saved = async () => { await load(); setAsked(true); setProfile((n) => n + 1); setToast("Saved. You’re all set"); };
   useEffect(() => {
-    document.title = "My account — Time Finder";
+    document.title = login ? "Sign in — Time Finder" : "My account — Time Finder";
+    const back = () => { select(accountSection()); search(""); fail(""); };
+    window.addEventListener("popstate", back);
     load().catch(e => fail(e.message));
-  }, []);
+    return () => window.removeEventListener("popstate", back);
+  }, [login]);
+  useEffect(() => {
+    if (login && home?.account) location.replace(href("/account"));
+  }, [login,home?.account]);
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 3200);
@@ -57,6 +75,7 @@ export function AccountPage() {
     setCreated(null);
     search("");
     ask(null);
+    history.replaceState(null,"",sectionUrl("History"));
     select("History");
     setToast(deleting ? "Your account and events have been deleted." : "Signed out.");
   };
@@ -77,7 +96,8 @@ export function AccountPage() {
   }
   if (!home && !error) return <PageLoading />;
   if (!home) return <main class="wrap"><div class="card stack"><p role="alert">{error}</p><button class="btn" onClick={() => location.reload()}>Try again</button></div></main>;
-  if (!home.account) return <main class="wrap authLayout"><WelcomeArt /><SignedOut onIn={async () => { await load(); setToast("Signed in."); }} /><Toast text={toast} /></main>;
+  if (login && home.account) return <PageLoading />;
+  if (!home.account) return <main class="wrap authLayout"><WelcomeArt /><SignedOut login={login} onIn={async () => { await load(); setToast("Signed in."); }} /><Toast text={toast} /></main>;
   const a = home.account;
   const matches = (p: { title:string }) => p.title.toLowerCase().includes(query.trim().toLowerCase());
   const plans = home.plans.filter(matches);
@@ -102,7 +122,12 @@ export function AccountPage() {
         <button class="btn small" disabled={busy} onClick={() => confirmAction()}>Sign out</button>
       </header>
       <nav class="accountNav" aria-label="Account">
-        {sections.map(s => <button key={s} aria-current={s === section ? "page" : undefined} onClick={() => { fail(""); search(""); select(s); }}><PlanIcon name={s === "History" ? "history" : s === "Settings" ? "settings" : "user"}/>{s}</button>)}
+        {sections.map(s => <a key={s} href={sectionUrl(s)} aria-current={s === section ? "page" : undefined} onClick={e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+          e.preventDefault();
+          if (s !== section) history.pushState(null, "", sectionUrl(s));
+          fail(""); search(""); select(s);
+        }}><PlanIcon name={s === "History" ? "history" : s === "Settings" ? "settings" : "user"}/>{s}</a>)}
       </nav>
       </div>
       {/* Outside the banner: everything in the banner is drawn white on purple. */}
@@ -158,7 +183,7 @@ export function AccountPage() {
   );
 }
 
-function SignedOut({ onIn }: { onIn: () => Promise<void> }) {
+function SignedOut({ onIn, login }: { login: boolean; onIn: () => Promise<void> }) {
   const [made, setMade] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -168,8 +193,18 @@ function SignedOut({ onIn }: { onIn: () => Promise<void> }) {
   };
   return (
     <div class="stack authPanel">
-      <h1>Your Time Finder</h1>
-      <p class="sub">Create an event or revisit your history.</p>
+      <h1>{login ? "Welcome back" : "Your Time Finder"}</h1>
+      <p class="sub">{login ? "Sign in to see your events and manage your plans." : "Create an event or revisit your history."}</p>
+      {login && <section class="card stack loginCard">
+        <h2>Sign in with a passkey</h2>
+        <p>Use your fingerprint, face or device PIN to unlock your saved passkey.</p>
+        <strong class="passkeyLine">No email or password needed.</strong>
+        {err && <p class="error" role="alert">{err}</p>}
+        {browserSupportsWebAuthn()
+          ? <button class="btn primary" disabled={busy} onClick={() => run(signInToAccount)}>{busy ? "Waiting for your device…" : "Sign in with a passkey"}</button>
+          : <p role="alert">Open this page in a browser that supports passkeys, such as Safari or Chrome.</p>}
+        <p class="small muted">New to Time Finder? <a href={href("/account")}>Create a free account</a></p>
+      </section>}
       <aside class="guestGuide" aria-labelledby="guest-title">
         <PlanIcon name="guests" />
         <div>
@@ -177,7 +212,7 @@ function SignedOut({ onIn }: { onIn: () => Promise<void> }) {
           <p>No sign-in needed. Your host will send you a link. Open it to share your availability.</p>
         </div>
       </aside>
-      {browserSupportsWebAuthn() ? <section class="card stack">
+      {!login && (browserSupportsWebAuthn() ? <section class="card stack">
         {!made && <>
         <h2>All you need is a passkey.</h2>
         <p><strong class="passkeyLine">No email or password needed.</strong></p>
@@ -186,7 +221,7 @@ function SignedOut({ onIn }: { onIn: () => Promise<void> }) {
         <ProfileSetup button="Create free account" onName={async (n) => { await createAccount(n); setMade(true); }} onDone={onIn} />
         {err && <p class="error" role="alert">{err}</p>}
         {!made && <button class="btn" disabled={busy} onClick={() => run(signInToAccount)}>Sign in with a passkey</button>}
-      </section> : <p>This browser can’t use passkeys. Try Safari or Chrome to sign in.</p>}
+      </section> : <p>This browser can’t use passkeys. Try Safari or Chrome to sign in.</p>)}
       <ExpiryNote />
       <p class="small muted">Personal use is free. Commercial use requires a license.</p>
     </div>

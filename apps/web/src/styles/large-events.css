@@ -1,0 +1,62 @@
+/* The same controls fit a narrow guest column, a day dialog or the full organiser table. */
+.guestSearch {
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0;
+  margin:12px 0;font-size:14px
+}
+.guestSearch label {display:flex;align-items:center;position:relative;min-width:0;flex:2 1 146px}
+.guestSearch label .planIcon {position:absolute;left:10px;color:var(--ink-2);pointer-events:none;width:17px;height:17px}
+.guestSearch input[type=search],.guestSearch select {
+  width:100%;min-width:0;max-width:100%;min-height:42px;padding:7px 9px;margin:0;
+  background:var(--card);border:1px solid var(--line-2);color:var(--ink);border-radius:11px;
+  font:inherit;font-weight:750
+}
+.guestSearch input[type=search] {padding-left:32px;font-size:16px;font-weight:650}
+.guestSearch input::placeholder {color:var(--ink-2);opacity:1;font-size:14px}
+.guestSearch select {flex:1 1 135px;cursor:pointer}
+.guestSearch .searchCount {flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:800}
+.guestSearch button {cursor:pointer;font-weight:850;color:var(--accent);border:none;padding:6px 2px;background:none}
+.guestSearch button:hover {text-decoration:underline}
+.longRoster,.eventPage .matrix,.eventPage .managePeople {
+  max-height:min(55dvh,500px); overflow:auto; scrollbar-width:thin;
+  scroll-padding-block:6px
+}
+.guestGroups.longRoster {max-height:min(43dvh,432px)}
+.replyGroups.longRoster {max-height:min(37dvh,360px);margin-top:8px}
+.replyGroups>div+div {margin-top:10px}
+.replyGroups.longRoster .list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:2px 12px}
+.replyGroups.longRoster li {min-height:40px;line-height:1.3;align-content:center}
+.replyGroups.longRoster li>span:nth-child(2) {flex:1;min-width:0}
+.replyGroups.longRoster li .small {flex-basis:100%}
+.sheet .sheet-head h2,.eventPage .getting,.eventPage .rail,.eventPage .card p {overflow-wrap:anywhere}
+.sheet .sheet-head h2 {min-width:0}
+.sheet .sheet-close {flex:none}
+.eventPage .driver-pick strong,.eventPage .getting-list {min-width:0;overflow-wrap:anywhere}
+.eventPage .dateOptionsList>div,.eventPage .dateOption {min-width:0;max-width:100%}
+.eventPage .matrix table {border-collapse:separate;border-spacing:0;min-width:100%}
+.eventPage .matrix th.name {white-space:normal;overflow-wrap:anywhere;min-width:92px;max-width:min(34vw,170px);z-index:1}
+.eventPage .matrix thead th {position:sticky;top:0;background:var(--paper);z-index:2}
+.eventPage .matrix thead th.name {z-index:3}
+.eventPage .matrix :is(td,th) {border-width:0 1px 1px 0}
+.eventPage .matrix {border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.eventPage .managePeople {padding-inline:3px}
+.eventPage .heatCount {font-variant-numeric:tabular-nums}
+@container (max-width:54px) {
+  .eventPage .heat-grid .cell:not(.compactWeek .cell) {padding:3px 1px!important;align-items:center;min-height:61px}
+  .heat-grid .cell .heatCount {font-size:12px;line-height:1.25}
+  .heatCount>span {display:block}
+}
+@container calendar (width < 740px) {
+  .eventPage .longRoster .peopleRows {
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,90px),1fr));overflow:visible
+  }
+  .eventPage .longRoster .peopleRows :is(button,.invitee) {min-width:0;max-width:100%}
+  .eventPage .longRoster .peopleRows button>span:last-child {
+    white-space:normal;overflow-wrap:anywhere;line-height:1.25;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2
+  }
+}
+.eventPage .peopleKey h3 span {white-space:nowrap;flex-shrink:0}
+@container calendar (min-width:740px) {
+  .eventPage .peopleKey h3 {font-size:.92rem;gap:5px;margin-inline:1px}
+  .eventPage .peopleKey h3 span {padding-inline:6px}
+}

@@ -30,7 +30,7 @@ Time Finder gives the group a single link. Everyone sticks their sticker on the 
 <td width="50%" valign="top">
 
 **Stickers on a calendar**<br/>
-Tap a day for free, again for maybe, again for busy. On a phone, press and drag to paint a run of days. Most free ranks the best days, and the organiser locks one in with **Finalise this day**.
+Tap a date and pick free, maybe or busy, or select several dates and answer them in one go. Most free ranks the best days, and the organiser locks one in with **Finalise this day**.
 
 </td>
 <td width="50%"><img src="docs/images/calendar.png" alt="Calendar with guests' stickers on each day" /></td>
@@ -74,6 +74,7 @@ Connect Claude or any MCP client to your account. Your agent can read your event
 </table>
 
 Also included:
+- **Suggested times.** Guests can propose another date and start time, and the organiser decides whether to add it.
 - **Trips of 1 to 14 days.** A weekend trip ranks whole runs of days.
 - **Event passwords.** Guests need the password to see anything, and the organiser can remove guests.
 - **Calendar files** for any calendar app.

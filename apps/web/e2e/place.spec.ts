@@ -48,6 +48,9 @@ test("A31: search for the plan's place, then move the pin by tap, drag and keys"
   expect(tapped.lat).toBeGreaterThan(-34.0373);
   expect(tapped.lon).toBeLessThan(151.17226);
 
+  // Save settings can scroll the pin above the viewport. Raw mouse coordinates never auto-scroll.
+  await map.scrollIntoViewIfNeeded();
+  await expect(pin).toBeInViewport({ ratio: 1 });
   const b = (await pin.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y + 50, { steps: 8 }); await page.mouse.up();
   const dragged = await save();

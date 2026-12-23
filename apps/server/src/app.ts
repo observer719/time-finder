@@ -180,6 +180,7 @@ function buildApp(s: Services, opts: AppOptions) {
     c.set("searchable" as never, true as never);
     return c.html((await res.text()).replace(/<meta name="robots"[^>]*>/, '<meta name="description" content="Make a plan, share one link and see which day suits the group.">'));
   });
+  app.get("/login", (c) => page()(c));
   app.get("/account", (c) => page()(c));
   app.get("/admin", (c) => page()(c));
   app.get("/admin/analytics", (c) => page()(c));

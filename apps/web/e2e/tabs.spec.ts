@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { makePlan } from "./helpers";
+import { answerDay, makePlan } from "./helpers";
 import { BASE } from "../../../playwright.config";
 
 const OUT = process.env.OUT;
@@ -26,7 +26,7 @@ for (const width of [390, 1280]) test(`A45: the organiser gets two tabs and pick
   const tabs = page.getByRole("navigation", { name: "Event pages" });
   const summary = tabs.getByRole("link", { name: "Event summary" }), edit = tabs.getByRole("link", { name: "Edit view" });
   await expect(summary).toHaveAttribute("aria-current", "page");
-  await page.locator("#dates").getByRole("button", { name: /11 May/ }).first().click();
+  await answerDay(page, "2027-05-11");
   await expect.poll(async () => (await saved()).responses.map((r: { date: string }) => r.date)).toEqual(["2027-05-11"]);
   expect((await saved()).plan.chosen_date).toBeNull(); // picking my day never sets the final day
   await shot("summary");

@@ -22,9 +22,9 @@ test("A11: passkey only, feature selection, history and organiser deletions", as
   await button("Create free account").click();
   await button("Skip").click();
   await expect(page.getByRole("heading",{name:"Event history"})).toBeVisible();
-  await button("Settings").click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(button("Add another passkey")).toBeVisible();
-  await button("History").click();
+  await page.getByRole("link", { name: "History", exact: true }).click();
   await page.getByText("+ New plan").click();
   await page.getByLabel("Title").fill("Beach day");
   await page.getByLabel("From").fill("2027-05-12");
@@ -34,7 +34,7 @@ test("A11: passkey only, feature selection, history and organiser deletions", as
   await expect(page.getByText("2 dates to vote on")).toBeVisible();
   await page.getByLabel("Weekends only").uncheck();
   await shot("mvp-create");
-  await page.getByText("Message, guests and supplies").click();
+  await page.getByText("Event note, guests and supplies").click();
   await expect(page.getByLabel(/Most wanted/)).toBeVisible();
   await page.getByLabel("Group Bring List").uncheck();
   await expect(page.getByLabel(/Most wanted/)).toHaveCount(0);
@@ -63,7 +63,7 @@ test("A11: passkey only, feature selection, history and organiser deletions", as
   await expect(page.getByText("Beach day")).toHaveCount(0);
   await filter.fill("");
   await shot("mvp-history");
-  await button("Manage account").click();
+  await page.getByRole("link", { name: "Manage account", exact: true }).click();
   await shot("mvp-manage");
   await button("Delete event Beach day").click();
   await button("Cancel").click();

@@ -36,3 +36,9 @@ export async function readable(page: Page, card: string) {
   await page.emulateMedia({ colorScheme: "light" }); if (size) await page.setViewportSize(size);
   await page.waitForTimeout(350);
 }
+
+export async function answerDay(page: Page, date: string, answer = "Free") {
+  // A puck has its own guest details button. Tap the date itself.
+  await day(page, date).click({position:{x:10,y:12}});
+  await page.getByRole("group",{name:"Your answer"}).getByRole("button",{name:answer,exact:true}).click();
+}

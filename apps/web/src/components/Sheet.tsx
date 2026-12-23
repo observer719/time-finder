@@ -9,13 +9,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   useLayoutEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>("input, textarea, button:not(.sheet-close)") ?? ref.current;
-    first?.focus();
+    // Opening a long reply list should start at the heading without triggering a phone keyboard.
+    if (first?.matches('input[type="search"]')) ref.current?.focus({ preventScroll: true });
+    else first?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
       if (e.key === "Tab" && ref.current) {
-        const f = [...ref.current.querySelectorAll<HTMLElement>("button, input, textarea, select, a[href]")].filter((x) => !x.hasAttribute("disabled"));
+        const f = [...ref.current.querySelectorAll<HTMLElement>("button, input, textarea, select, a[href], [tabindex='0']")].filter((x) => !x.hasAttribute("disabled"));
         if (!f.length) return;
-        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === ref.current)) { e.preventDefault(); f[f.length - 1].focus(); }
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
       }
     };

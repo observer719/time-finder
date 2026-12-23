@@ -74,3 +74,18 @@ test("A47: a new event can start with its own picture, and an old link still ope
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Pool Party");
   }
 });
+
+test("The thumbnail designer publishes through the existing event picture upload", async ({ page, request }) => {
+  await signUp(page);
+  await page.getByText("+ New plan").click();
+  const form = page.locator("form", { has: page.getByRole("button", { name: "Make the plan" }) });
+  await form.getByLabel("Title").fill("Beach day");
+  await form.getByRole("button", { name: "7 days" }).click();
+  await form.getByLabel("Thumbnail text").fill("A swim?");
+  await form.getByRole("button", { name: "Midnight" }).click();
+  await expect(form.getByRole("img", { name: /A swim/ })).toBeVisible();
+  await form.getByRole("button", { name: "Make the plan" }).click();
+  const link = await page.locator(".created code").innerText();
+  const html = await (await request.get(BASE + "/p/" + link.slice(-16))).text();
+  expect(html).toMatch(/og:image" content="[^"]*\/preview\/[0-9A-Za-z]+\.jpg"/);
+});

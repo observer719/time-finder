@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { BASE } from "../../../playwright.config";
-import { makePlan, joinAs } from "./helpers";
+import { answerDay, makePlan, joinAs } from "./helpers";
 test("Hover, guest and chat", async ({ browser }) => {
   for (const width of [1200, 390, 320, 820]) {
     const page = await browser.newPage({
@@ -94,19 +94,19 @@ test("Account sticker and sorting", async ({ page }) => {
   await page.getByLabel("Display name").fill("Sandy");
   await page.getByText("Create free account").click();
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
   await page.getByText("Customise sticker").click();
   await page.getByRole("button", { name: "mint", exact: true }).click();
   await page.getByLabel("Emoji 🍕").click();
   await page.getByText("Save my sticker").click();
   await expect(page.getByText("Default sticker saved")).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.locator(".sticker")).toHaveText("🍕");
   const { slug } = await makePlan();
   await joinAs(page, slug, "Sandy");
   await expect(page.locator(".sticker").first()).toHaveText("🍕");
-  await page.locator('button.cell[data-date="2027-01-03"]').click();
+  await answerDay(page, "2027-01-03");
   await expect(page.locator(".mf").first()).toContainText("1 free");
   await page.locator(".dayOrder").selectOption("date");
   await expect(page.locator(".mf").first()).toContainText("1 unanswered");

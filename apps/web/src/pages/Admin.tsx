@@ -1,4 +1,5 @@
 import { nextWeekends } from "../lib/weekends";
+import { InviteDesign, makeCard, type Theme } from "../components/InviteDesign";
 import { Invitation } from "../components/Invitation";
 import { LengthPicker } from "../components/LengthPicker";
 import { PreviewPicker, uploadPicture } from "../components/PreviewPicker";
@@ -142,13 +143,15 @@ function Passkeys({ say }: { say: (t: string) => void }) {
 
 export function CreatePlan({ onCreated }: { onCreated: (c: Created) => void }) {
   const [pin, setPin] = useState<{ lat: number; lon: number } | null>(null);
-  const defaults = { transport: true, bring_list: true, map: true, calendar: true };
+  const defaults = { transport: true, bring_list: true, map: true, calendar: true, proposals: true };
   const [feat, setFeat] = useState<Record<string, boolean>>(defaults);
   const initial = { title: "", note: "", location_name: "", location_address: "", start: todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone), end: "", weekends: false, guests: "", most_wanted: "", show_results: true, close_on: "", min_people: "" };
   const [f, setF] = useState(initial);
   const [password, setPassword] = useState<string | null>(null);
   const [span, setSpan] = useState<{ length_days: number; start_on: number | null }>({ length_days: 1, start_on: null });
   const [preview, setPreview] = useState("sun");
+  const [theme, setTheme] = useState<Theme | null>("Sunny");
+  const [heading, setHeading] = useState("");
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [revision, reset] = useState(0);
   const [expanded, expand] = useState(false);
@@ -200,11 +203,13 @@ export function CreatePlan({ onCreated }: { onCreated: (c: Created) => void }) {
           if (f.close_on) body.close_on = f.close_on;
           if (f.min_people) body.min_people = Number(f.min_people);
           if (password !== null) body.password = password;
-          if (preview !== "own") body.preview = preview;
+          const picture = password !== null ? null : theme ? await makeCard(heading.trim() || f.title, theme) : photo;
+          if (!picture && password === null && preview !== "own") body.preview = preview;
           const event = await api<Created>("POST", "/plans", body);
-          // The event exists now, so a photo that won't send mustn't look like the event failed.
-          if (preview === "own" && photo && password === null) await uploadPicture(event.slug, photo).catch(() => alert("Your event is ready, but the photo didn't send. Add it again in the event's settings."));
+          // The event already exists if the separate thumbnail upload fails.
+          if (picture) await uploadPicture(event.slug, picture).catch(() => alert("Your event is ready, but the thumbnail didn’t upload. Choose a picture in event settings."));
           onCreated(event);
+          setHeading(""); setTheme("Sunny");
           setPin(null); setPassword(null); setPreview("sun"); setPhoto(null); setSpan({ length_days: 1, start_on: null }); setFeat(defaults); setF(initial); reset(revision+1); expand(false);
           requestAnimationFrame(() => {
             const notice = document.querySelector<HTMLElement>(".created");
@@ -244,7 +249,9 @@ export function CreatePlan({ onCreated }: { onCreated: (c: Created) => void }) {
         )}
         <PlaceField optional name={f.location_name} address={f.location_address} pin={pin} onChange={({ pin: at, ...words }) => { setF((x) => ({ ...x, ...words })); if (at !== undefined) setPin(at); }} />
         <FeaturePicker value={feat} onChange={(k, v) => setFeat({ ...feat, [k]: v })} />
-        <details class="moreOptions"><summary><PlanIcon name="note"/>{feat.bring_list ? "Message, guests and supplies" : "Message and guests"}</summary>
+        {password === null && <InviteDesign title={f.title} theme={theme} setTheme={t => { setTheme(t); setPhoto(null); }}
+          heading={heading} setHeading={setHeading} />}
+        <details class="moreOptions"><summary><PlanIcon name="note"/>{feat.bring_list ? "Event note, guests and supplies" : "Event note and guests"}</summary>
         <label class="field"><span>Note (optional)</span><textarea maxLength={LIMITS.planNote} value={f.note} onInput={set("note")} placeholder="Bondi or Cronulla, BYO food" /></label>
         <div class={feat.bring_list ? "guestFields" : ""}>
         <label class="field"><span>Guest list (optional, one per line)</span><textarea value={f.guests} onInput={set("guests")} placeholder={"Alex\nSam\nPriya"} /></label>
@@ -252,7 +259,7 @@ export function CreatePlan({ onCreated }: { onCreated: (c: Created) => void }) {
         </div>
         </details>
         <details class="moreOptions"><summary><PlanIcon name="sparkle"/>Link preview picture</summary>
-        <PreviewPicker value={preview} own={photo} locked={password !== null} onPick={(id) => { setPreview(id); setPhoto(null); }} onPhoto={(jpeg) => { setPhoto(jpeg); setPreview("own"); }} />
+        <PreviewPicker value={theme ? "" : preview} own={photo} locked={password !== null} onPick={(id) => { setTheme(null); setPreview(id); setPhoto(null); }} onPhoto={(jpeg) => { setTheme(null); setPhoto(jpeg); setPreview("own"); }} />
         </details>
         <details class="moreOptions"><summary><PlanIcon name="settings"/>Voting and privacy</summary>
         <div class="row" style="flex-wrap:nowrap">
@@ -275,6 +282,7 @@ export const FEATURE_LABELS: [string, string][] = [
   ["bring_list", "Group Bring List"],
   ["map", "Map and \"How far is it?\""],
   ["calendar", "Add to calendar"],
+  ["proposals", "Let guests propose dates and times"],
 ];
 export function FeaturePicker({ value, onChange }: { value: Record<string, boolean>; onChange: (k: string, v: boolean) => void }) {
   return (

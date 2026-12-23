@@ -1,3 +1,4 @@
+import { propose, acceptProposal, removeProposal } from "../services/proposals";
 import { listPictures, removePicture, savePicture } from "../services/preview";
 import { createPoll, deletePoll, patchPoll, votePoll } from "../services/polls";
 import { agentStatus, disableAgent, enableAgent, setAgentWrite } from "../services/agent-links";
@@ -5,7 +6,7 @@ import { assertCanOpen, feedKey, hashPassword, setPassword, unblockAll, unlock }
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
-  AddDates, AddItem, AddNote, AdminLogin, CreatePlan, Day, EditLink, Hop, Join, Merge, PatchItem, PatchParticipant, PatchPlan,
+  ProposeTime, AddDates, SetDateRange, AddItem, AddNote, AdminLogin, CreatePlan, Day, EditLink, Hop, Join, Merge, PatchItem, PatchParticipant, PatchPlan,
   Pledge, Postcode, PutResponses, rankDays, todayIn, EnableAi, StatsQuery,
   AgentAccess, Sticker, CreatePoll, PatchPoll, PollVote, SetPassword, Unlock,
 } from "@timefinder/shared";
@@ -306,9 +307,29 @@ export function apiRoutes(s: Services, limiter: RateLimiter, usage: Usage, place
     return ok(c, { saved: true });
   });
 
+  api.post("/plans/:slug/proposals", async (c) => {
+    const input = await body(c, ProposeTime);
+    const { plan, actor } = load(c);
+    return ok(c, propose(s, plan, actor, input), 201);
+  });
+  api.post("/plans/:slug/proposals/:id/accept", (c) => {
+    const { plan, actor } = loadAdmin(c);
+    acceptProposal(s, plan, actor, c.req.param("id"));
+    return ok(c, { accepted: true });
+  });
+  api.delete("/plans/:slug/proposals/:id", (c) => {
+    const { plan, actor } = load(c);
+    removeProposal(s, plan, actor, c.req.param("id"));
+    return ok(c, { removed: true });
+  });
+
   api.post("/plans/:slug/dates", async (c) => {
     const { plan, actor } = loadAdmin(c);
     return ok(c, { dates: plans.addDates(s, plan, (await body(c, AddDates)).dates, actor) });
+  });
+  api.put("/plans/:slug/dates", async (c) => {
+    const { plan, actor } = loadAdmin(c);
+    return ok(c, plans.setDateRange(s, plan, await body(c, SetDateRange), actor));
   });
   api.delete("/plans/:slug/dates/:date", (c) => {
     const { plan, actor } = loadAdmin(c);

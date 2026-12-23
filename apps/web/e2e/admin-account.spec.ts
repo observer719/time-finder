@@ -24,6 +24,6 @@ test("A43: an organiser account signs in to /admin with its own passkey, only af
   await expect(signIn).toHaveCount(0);
   expect((await (await page.request.get(`${BASE}/api/v1/admin/session`)).json()).data.admin).toBe(true);
   await page.goto(`${BASE}/account`);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByText("This account won't be deleted for inactivity.")).toBeVisible();
 });

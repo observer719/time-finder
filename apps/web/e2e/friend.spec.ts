@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { BASE } from "../../../playwright.config";
-import { day, joinAs, makePlan, waitSaved } from "./helpers";
+import { answerDay, day, joinAs, makePlan, waitSaved } from "./helpers";
 
 test("CL-07: join, customise sticker, mark 5 days, reload, stickers persist", async ({ page }) => {
   const { slug } = await makePlan();
@@ -10,17 +10,16 @@ test("CL-07: join, customise sticker, mark 5 days, reload, stickers persist", as
   await page.getByRole("button", { name: "Save my sticker" }).click();
   await expect(page.getByText("Looking good")).toBeVisible();
 
-  for (const d of ["2027-01-09", "2027-01-10", "2027-01-16"]) await day(page, d).click(); // free
-  await day(page, "2027-01-17").click(); await day(page, "2027-01-17").click(); // maybe
-  for (let i = 0; i < 3; i++) await day(page, "2027-01-23").click(); // busy
+  for (const d of ["2027-01-09", "2027-01-10", "2027-01-16"]) await answerDay(page, d);
+  await answerDay(page, "2027-01-17", "Maybe");
+  await answerDay(page, "2027-01-23", "Busy");
   await waitSaved(page);
   await page.reload();
   await expect(day(page, "2027-01-16")).toHaveAttribute("aria-label", /you're free/);
   await expect(day(page, "2027-01-17")).toHaveAttribute("aria-label", /you're maybe/);
   await expect(day(page, "2027-01-23")).toHaveAttribute("aria-label", /you're busy/);
   await expect(day(page, "2027-01-16").locator('..').locator('.dayGuest .sticker[aria-label="Alex Brown, free"]')).toBeVisible();
-  // Fourth tap peels it off.
-  await day(page, "2027-01-23").click();
+  await answerDay(page, "2027-01-23", "Clear");
   await waitSaved(page);
   await page.reload();
   await expect(day(page, "2027-01-23")).toHaveAttribute("aria-label", /you haven't said/);
@@ -60,7 +59,7 @@ test("CL-10: driver offers 2 seats, two friends hop in, third sees full", async 
   const driverCtx = await ctx();
   const driver = await driverCtx.newPage();
   await joinAs(driver, slug, "Sam Moss");
-  await day(driver, "2027-01-16").click();
+  await answerDay(driver, "2027-01-16");
   await waitSaved(driver);
   await expect(driver.getByRole("heading", { name: "How are you getting there?" })).toBeVisible();
   await driver.getByRole("button", { name: "One fewer seat" }).click();
@@ -93,7 +92,7 @@ test("CL-11: three friends answer, organiser picks the top day, friends see the 
     const c = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const p = await c.newPage();
     await joinAs(p, slug, name);
-    for (const d of days) await day(p, d).click();
+    for (const d of days) await answerDay(p, d);
     await waitSaved(p);
     await c.close();
   }
@@ -112,8 +111,8 @@ test("CL-11: three friends answer, organiser picks the top day, friends see the 
   const friend = await (await browser.newContext()).newPage();
   await friend.goto(`${BASE}/p/${slug}`);
   await expect(friend.getByText("It's Sat 16 Jan 2027")).toBeVisible();
-  await friend.getByRole("button", { name: "Add to calendar" }).click();
-  await expect(friend.getByRole("link", { name: "Add to my calendar" })).toBeVisible();
+  await friend.getByRole("button", { name: "Subscribe", exact:true }).click();
+  await expect(friend.getByRole("link", { name: "Download a one-time .ics file" })).toBeVisible();
 });
 
 test("Is this you? prompt on a taken name", async ({ page }) => {
@@ -163,4 +162,23 @@ test("The response card keeps guest actions separate from the active sticker", a
   page.once("dialog", (dialog) => dialog.dismiss());
   await card.getByRole("button", { name: "Can't make it" }).click();
   await expect(card.getByRole("button", { name: "Customise" })).toBeVisible();
+});
+
+test("Guests can subscribe to the existing event feed before replying", async ({ page }) => {
+  const { slug, api } = await makePlan();
+  await page.goto(BASE + "/p/" + slug);
+  await page.getByRole("button", { name: "Subscribe", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Subscribe to this event" });
+  const feed = BASE + "/api/v1/plans/" + slug + "/calendar.ics";
+  const webcal = feed.replace("http:", "webcal:");
+  await expect(panel.getByText("Apple Calendar or Outlook")).toHaveAttribute("href", webcal);
+  await expect(panel.getByText("Google Calendar")).toHaveAttribute("href", "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(webcal));
+  await expect(panel.getByRole("button", { name: "Copy iCal subscription link" })).toBeVisible();
+  await expect(panel.getByText("Download a one-time .ics file")).toHaveCount(0);
+  const response = await page.request.get(feed);
+  expect(response.ok()).toBe(true);
+  const data = await response.text();
+  expect(data).toContain("BEGIN:VCALENDAR");
+  expect(data).not.toContain("BEGIN:VEVENT");
+  await api.dispose();
 });

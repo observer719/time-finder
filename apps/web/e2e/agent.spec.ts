@@ -16,7 +16,7 @@ test("A38: connect your own agent, then allow changes one event at a time", asyn
   await page.getByLabel("Display name").fill("Sam");
   await page.getByRole("button", { name: "Create free account" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   const card = page.getByRole("region", { name: "Connect your AI agent" });
   await expect(card.getByText("Off", { exact: true })).toBeVisible();
   await card.getByRole("button", { name: "Turn on and make a link" }).click();
@@ -47,7 +47,7 @@ test("A38: connect your own agent, then allow changes one event at a time", asyn
   expect((await change()).isError).toBeFalsy();
 
   await page.goto(`${BASE}/account`);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(card.getByLabel("Beach day")).toBeChecked();
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
   if (OUT) await card.screenshot({ path: `${OUT}/agent-account.png` });

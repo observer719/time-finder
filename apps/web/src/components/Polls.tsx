@@ -8,14 +8,14 @@ import "../styles/polls.css";
 type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
 const KINDS = { single: "Pick one", multi: "Pick any", rank: "Put in order" } as const;
 
-export function Polls({ polls, slug, people, me, joined, act, organiser = false }: {
-  polls: Poll[]; slug: string; people: Map<string, Person>; me: string | null; joined: boolean; act: Act; organiser?: boolean;
+export function Polls({ polls, slug, people, me, showJoinHint = false, act, organiser = false }: {
+  polls: Poll[]; slug: string; people: Map<string, Person>; me: string | null; showJoinHint?: boolean; act: Act; organiser?: boolean;
 }) {
   const [editing, setEditing] = useState<string | null>(null); // a poll's id, or "new"
   if (!polls.length && !organiser) return null;
   const url = `/plans/${slug}/polls`;
   return (
-    <section class="card stack" aria-labelledby="polls-h">
+    <section id="polls" tabIndex={-1} class="card stack" aria-labelledby="polls-h">
       <div class="spread"><h2 id="polls-h"><PlanIcon name="chart" />Polls</h2>
         {organiser && editing !== "new" && <button class="btn small" onClick={() => setEditing("new")}>Add poll</button>}
       </div>
@@ -23,7 +23,7 @@ export function Polls({ polls, slug, people, me, joined, act, organiser = false 
       {editing === "new" && <PollForm onCancel={() => setEditing(null)} onSave={async (b) => { await api("POST", url, b); await act(async () => {}, "Poll added"); setEditing(null); }} />}
       {polls.map((p) => editing === p.id
         ? <PollForm key={p.id} poll={p} onCancel={() => setEditing(null)} onSave={async (b) => { await api("PATCH", `${url}/${p.id}`, { question: b.question, options: b.options }); await act(async () => {}, "Poll saved"); setEditing(null); }} />
-        : <PollCard key={p.id} poll={p} people={people} me={me} joined={joined}
+        : <PollCard key={p.id} poll={p} people={people} me={me} showJoinHint={showJoinHint}
             onVote={(choice) => act(() => api("PUT", `${url}/${p.id}/vote`, { participant_id: me, choice }), choice.length ? "Vote saved" : "Vote removed")}>
             {organiser && <div class="row">
               <button class="btn small" onClick={() => setEditing(p.id)}>Edit</button>
@@ -35,7 +35,7 @@ export function Polls({ polls, slug, people, me, joined, act, organiser = false 
   );
 }
 
-function PollCard({ poll: p, people, me, joined, onVote, children }: { poll: Poll; people: Map<string, Person>; me: string | null; joined: boolean; onVote: (choice: string[]) => Promise<void>; children?: preact.ComponentChildren }) {
+function PollCard({ poll: p, people, me, showJoinHint, onVote, children }: { poll: Poll; people: Map<string, Person>; me: string | null; showJoinHint: boolean; onVote: (choice: string[]) => Promise<void>; children?: preact.ComponentChildren }) {
   // A vote shows straight away, and votes save one after another so quick ticks can't overtake each other.
   const [picked, setPicked] = useState<string[] | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve()), latest = useRef(0);
@@ -84,7 +84,7 @@ function PollCard({ poll: p, people, me, joined, onVote, children }: { poll: Pol
         {p.kind === "rank" && <button type="button" class="btn small primary" disabled={saved.length === ids.length && !order} onClick={() => vote(order ?? start)}>{saved.length ? "Save my new order" : "Save my order"}</button>}
         {saved.length > 0 && <button type="button" class="btn small ghost" onClick={() => vote([])}>Remove my vote</button>}
       </div>}
-      {!joined && !p.closed && <p class="small" style="margin:0">Add your name above to vote.</p>}
+      {showJoinHint && !p.closed && <p class="small" style="margin:0">Add your name above to vote.</p>}
       {children}
     </fieldset>
   );

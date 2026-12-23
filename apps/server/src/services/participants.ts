@@ -1,7 +1,7 @@
 import { isMadeUpName } from "@timefinder/shared";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { colourFor, distinctSticker, initialsFor, LIMITS, cleanText, type Join, type PatchParticipant, type Sticker } from "@timefinder/shared";
-import { accounts, carpoolSeats, items, itemPledges, notes, participants, planBlocks, pollVotes, responses } from "../db/schema";
+import { accounts, carpoolSeats, items, itemPledges, notes, proposals, participants, planBlocks, pollVotes, responses } from "../db/schema";
 import { newId, newSecret, sha256 } from "../lib/crypto";
 import { AppError, forbidden, invalid, notFound } from "../lib/errors";
 import type { Actor, Services } from "./context";
@@ -273,6 +273,7 @@ export function mergeParticipants(
       else tx.insert(itemPledges).values({ ...pl, participantId: keep.id }).run();
     }
     tx.delete(itemPledges).where(eq(itemPledges.participantId, merge.id)).run();
+    tx.update(proposals).set({ participantId: keep.id }).where(eq(proposals.participantId, merge.id)).run();
     tx.update(notes).set({ participantId: keep.id }).where(eq(notes.participantId, merge.id)).run();
     tx.update(items).set({ addedBy: keep.id }).where(eq(items.addedBy, merge.id)).run();
     tx.update(participants).set({ addedBy: keep.id }).where(eq(participants.addedBy, merge.id)).run();

@@ -85,12 +85,12 @@ export type Sticker = z.infer<typeof Sticker>;
  * transport = carpool + public transport + own way; bring_list = "Can you bring?" and most-wanted;
  * board = sticky notes; map = postcode map and "How far is it?"; calendar = add/sync to calendar.
  */
-export const FEATURES = ["transport", "bring_list", "board", "map", "calendar"] as const;
+export const FEATURES = ["transport", "bring_list", "board", "map", "calendar", "proposals"] as const;
 export type Feature = (typeof FEATURES)[number];
 export const Features = z.object(Object.fromEntries(FEATURES.map((f) => [f, z.boolean().optional()])) as Record<Feature, z.ZodOptional<z.ZodBoolean>>).strict();
 export type Features = Record<Feature, boolean>;
 /** The board is off unless a plan turns it on (A28). Nothing in the app shows it for now. */
-export const DEFAULT_FEATURES: Features = { transport: true, bring_list: true, board: false, map: true, calendar: true };
+export const DEFAULT_FEATURES: Features = { transport: true, bring_list: true, board: false, map: true, calendar: true, proposals: true };
 
 /** The exact spot for a plan's place, set by its organiser (A31). */
 export const Pin = z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) });
@@ -164,6 +164,12 @@ export type PatchPlan = z.infer<typeof PatchPlan>;
 
 export const AddDates = z.object({ dates: z.array(Day).min(1).max(MAX_PLAN_DAYS) });
 
+/** Change the first and last day guests can pick from. Days that would go are only removed once the organiser confirms. */
+export const SetDateRange = z
+  .object({ start: Day, end: Day, weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(), confirm: z.boolean().default(false) })
+  .refine((r) => r.end >= r.start, { message: "The last day can't be before the first day", path: ["end"] });
+export type SetDateRange = z.infer<typeof SetDateRange>;
+
 export const Join = z.object({
   name: text(LIMITS.name, 1),
   sticker: Sticker.optional(),
@@ -188,6 +194,7 @@ export type PatchParticipant = z.infer<typeof PatchParticipant>;
 
 /** 'HH:MM', 24-hour (A12). */
 export const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Times look like 17:30");
+export const ProposeTime = z.object({ participant_id: Id, date: Day, time: Time }).strict();
 export const ResponseItem = z
   .object({
     date: Day,

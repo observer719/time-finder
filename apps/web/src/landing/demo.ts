@@ -12,38 +12,45 @@ export function localDay(now = new Date()) {
   ].join("-");
 }
 
-const events = [
-  ["Beach day", "Cronulla Beach", "Cronulla NSW 2230"],
-  ["Park picnic", "Centennial Park", "Centennial Park NSW 2021"],
-  ["Weekend BBQ", "Bicentennial Park", "Sydney Olympic Park NSW 2127"],
-  ["Games night", "Green Square", "Zetland NSW 2017"],
-  ["Birthday lunch", "Darling Harbour", "Sydney NSW 2000"],
+export const guests = [
+  "Chris Green", "Alex Lee", "Priya Roy", "Sam Mills", "Jess King",
+  "Noah Tran", "Maya Patel", "Ben Wong", "Zoe Brooks", "Leo Diaz",
 ];
-export function forecast(start: string) {
-  // Daily deterministic shuffle so the illustration, agent example and planner agree.
-  let seed = Math.imul(Math.floor(Date.parse(start) / dayMs), 2654435761) >>> 0;
+
+const events = [
+  { title: "Beach day", place: "Cronulla Beach", art: "beach", supplies: ["Beach umbrella", "Sunscreen"] },
+  { title: "Park picnic", place: "Centennial Park", art: "sun", supplies: ["Picnic blanket", "Fruit salad"] },
+  { title: "Weekend BBQ", place: "Bicentennial Park", art: "bbq", supplies: ["Bread rolls", "Veggie skewers"] },
+  { title: "Games night", place: "Green Square", art: "games", supplies: ["Card games", "Popcorn"] },
+  { title: "Birthday lunch", place: "Darling Harbour", art: "birthday", supplies: ["Candles", "Birthday cake"] },
+];
+export const eventCount = events.length;
+export function forecast(start: string, index = 0) {
+  // The same outing on the same day gets the same initial replies in a new tab.
+  let seed = (Math.imul(Math.floor(Date.parse(start) / dayMs), 2654435761) ^ Math.imul(index, 2246822519)) >>> 0;
   const next = (max: number) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return Math.floor((seed / 4294967296) * max);
   };
-  const [title, place, address] = events[next(events.length)];
+  const event = events[index];
   const weekends = nextWeekends(start);
   const best = weekends[next(weekends.length)];
   const entries = weekends.map((date) => {
-    const ids = Array.from({ length: 8 }, (_, i) => i);
-    for (let n = 7; n > 0; n--) {
+    const ids = guests.map((_, i) => i);
+    for (let n = ids.length - 1; n > 0; n--) {
       const j = next(n + 1);
       [ids[n], ids[j]] = [ids[j], ids[n]];
     }
-    const count = date === best ? 6 : 2 + next(4);
+    const count = date === best ? 7 + next(2) : 3 + next(4);
+    const tentative = 1 + next(Math.min(3, ids.length - count - 1));
     return {
       date,
       free: ids.slice(0, count),
-      maybe: date === best || next(3) === 0 ? [ids[count]] : [],
-      busy: next(4) === 0 ? [ids[7]] : [],
+      maybe: ids.slice(count, count + tentative),
+      busy: ids.slice(count + tentative),
     };
   });
-  return { title, place, address, start, end: addDays(start, 29), best, entries };
+  return { ...event, index, start, end: addDays(start, 29), best, entries };
 }
 
 type Entry = ReturnType<typeof forecast>["entries"][number];
@@ -57,9 +64,9 @@ export const liveStart = (example: ReturnType<typeof forecast>): Live => ({ entr
 export function liveStep(now: Live, base: Entry[], random: () => number = Math.random): Live {
   const pick = (n: number) => Math.min(n - 1, Math.floor(random() * n));
   const i = pick(now.entries.length), day = now.entries[i], drift = day.free.length - base[i].free.length;
-  const others = [...Array(8).keys()].filter((p) => !day.free.includes(p));
+  const others = [...day.maybe, ...day.busy];
   const join = others.length > 0 && (drift <= -2 || day.free.length === 0 || (drift < 2 && random() < 0.5 - drift * 0.15));
-  const from = join ? others : day.free.slice(0, 3); // the three you can see
+  const from = join ? others : day.free;
   const person = from[pick(from.length)], without = (l: number[]) => l.filter((p) => p !== person);
   const next = { ...day, free: without(day.free), maybe: without(day.maybe), busy: without(day.busy) };
   if (join) next.free = [person, ...next.free];

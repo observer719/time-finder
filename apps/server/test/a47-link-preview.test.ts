@@ -33,7 +33,7 @@ describe("A47 link previews", () => {
     for (const agent of ["WhatsApp/2.24.1 A", "facebookexternalhit/1.1 Facebot Twitterbot/1.0"]) {
       const { html } = await bot(`/p/${slug}`, agent);
       expect(tag(html, "og:title")).toBe("Beach Day");
-      expect(tag(html, "og:description")).toMatch(/^Morgan&#39;s invite · .*27 Dec.*10 Jan.*\. Chuck your sticker/);
+      expect(tag(html, "og:description")).toMatch(/^Morgan&#39;s invite · .*27 Dec.*10 Jan.*\. Which days might work/);
       expect(tag(html, "og:image")).toMatch(/^https?:\/\/.*\/assets\/preview-sun-1\.png$/);
       expect([tag(html, "og:image:width"), tag(html, "og:image:height"), tag(html, "twitter:card"), tag(html, "og:site_name")]).toEqual(["1200", "630", "summary_large_image", "Time Finder"]);
       expect(tag(html, "og:url")).toMatch(new RegExp(`/p/beach-day-${slug}$`));

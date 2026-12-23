@@ -35,7 +35,7 @@ export function MostFree({
     );
   const max = sorted.reduce((n, d) => Math.max(n, d.free), 0);
   return (
-    <section class="card hl" aria-labelledby="mf-h">
+    <section id="best" tabIndex={-1} class="card hl" aria-labelledby="mf-h">
       <div class="spread">
         <h2 id="mf-h">Most free{trip && <small class="muted"> for the whole trip</small>}</h2>
         <select
